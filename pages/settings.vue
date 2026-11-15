@@ -32,15 +32,26 @@ function pricing(monthly: number, yearly: number) {
 const premium = pricing(PREMIUM_PRICE_MONTHLY, PREMIUM_PRICE_YEARLY)
 const gamer = pricing(GAMER_PRICE_MONTHLY, GAMER_PRICE_YEARLY)
 
+// Conta criada com código de cupom: o checkout mensal tenta o desconto do
+// 1º mês. Só mostra para quem ainda não assina (a subida de plano não usa
+// cupom). Se o cupom não valer, o checkout segue com o preço cheio.
+const showCoupon = computed(() => isFree.value && !!auth.user?.has_referral && interval.value === 'monthly')
+
 const yearlyDiscountPct = Math.round(
   ((PREMIUM_PRICE_MONTHLY * 12 - PREMIUM_PRICE_YEARLY) / (PREMIUM_PRICE_MONTHLY * 12)) * 100,
 )
 
-const gamerCtaLabel = computed(() => `Assinar por ${gamer.label.value}${priceSuffix.value}`)
+const gamerCtaLabel = computed(() =>
+  showCoupon.value
+    ? `Assinar por R$${brl(GAMER_PRICE_FIRST_MONTH)} no 1º mês`
+    : `Assinar por ${gamer.label.value}${priceSuffix.value}`,
+)
 const premiumCtaLabel = computed(() =>
   isGamer.value
     ? 'Fazer upgrade para o Premium'
-    : `Assinar por ${premium.label.value}${priceSuffix.value}`,
+    : showCoupon.value
+      ? `Assinar por R$${brl(PREMIUM_PRICE_FIRST_MONTH)} no 1º mês`
+      : `Assinar por ${premium.label.value}${priceSuffix.value}`,
 )
 
 // O upgrade de quem já assina o Gamer cobra a diferença na hora, sem passar
@@ -184,7 +195,18 @@ function runUpgrade(): void {
               Para jogadores
             </span>
           </div>
-          <div class="mt-3 flex items-end gap-1">
+          <template v-if="showCoupon">
+            <p class="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-(--stage-accent)" data-testid="gamer-coupon">
+              <UIcon name="i-lucide-ticket-percent" class="size-4" />
+              Preço com cupom
+            </p>
+            <div class="mt-1 flex items-end gap-1">
+              <span class="font-display text-4xl font-bold tracking-tight">R${{ brl(GAMER_PRICE_FIRST_MONTH) }}</span>
+              <span class="mb-1 text-sm text-white/90">no 1º mês</span>
+            </div>
+            <p class="mt-1 text-sm text-white/95">Depois, {{ gamer.label.value }}/mês</p>
+          </template>
+          <div v-else class="mt-3 flex items-end gap-1">
             <span class="font-display text-4xl font-bold tracking-tight">{{ gamer.label.value }}</span>
             <span class="mb-1 text-sm text-white/90">{{ priceSuffix }}</span>
           </div>
@@ -233,7 +255,18 @@ function runUpgrade(): void {
               Mais completo
             </span>
           </div>
-          <div class="mt-3 flex items-end gap-1">
+          <template v-if="showCoupon">
+            <p class="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary-700 dark:text-primary-300" data-testid="premium-coupon">
+              <UIcon name="i-lucide-ticket-percent" class="size-4" />
+              Preço com cupom
+            </p>
+            <div class="mt-1 flex items-end gap-1">
+              <span class="font-display text-4xl font-bold tracking-tight text-gray-950 dark:text-white">R${{ brl(PREMIUM_PRICE_FIRST_MONTH) }}</span>
+              <span class="mb-1 text-sm text-gray-700 dark:text-gray-200">no 1º mês</span>
+            </div>
+            <p class="mt-1 text-sm text-gray-700 dark:text-gray-200">Depois, {{ premium.label.value }}/mês</p>
+          </template>
+          <div v-else class="mt-3 flex items-end gap-1">
             <span class="font-display text-4xl font-bold tracking-tight text-gray-950 dark:text-white">{{ premium.label.value }}</span>
             <span class="mb-1 text-sm text-gray-700 dark:text-gray-200">{{ priceSuffix }}</span>
           </div>

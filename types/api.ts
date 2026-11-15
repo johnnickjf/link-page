@@ -56,6 +56,8 @@ export interface User {
   custom_features?: CustomFeatures | null
   /** Features efetivas, resolvidas pelo catálogo de planos do back. */
   features?: string[]
+  /** Conta criada com código de cupom (o checkout mensal tenta o desconto). */
+  has_referral?: boolean
   created_at?: string
   updated_at?: string
 }

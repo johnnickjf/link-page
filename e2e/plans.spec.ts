@@ -265,3 +265,41 @@ test('home: comparação completa dos planos abre sob demanda', async ({ page })
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBe(0)
 })
+
+test('cupom: quem se cadastrou com código vê o preço do 1º mês', async ({ page }) => {
+  await openPlans(page, 'cupom@example.com')
+  const gamer = page.getByTestId('plan-gamer')
+  const premium = page.getByTestId('plan-premium')
+  await expect(gamer.getByTestId('gamer-coupon')).toHaveText('Preço com cupom')
+  await expect(gamer).toContainText('R$0,99no 1º mês')
+  await expect(gamer).toContainText('Depois, R$9,90/mês')
+  await expect(page.getByTestId('buy-gamer')).toHaveText('Assinar por R$0,99 no 1º mês')
+  await expect(premium.getByTestId('premium-coupon')).toHaveText('Preço com cupom')
+  await expect(premium).toContainText('Depois, R$19,90/mês')
+  await expect(page.getByTestId('buy-premium')).toHaveText('Assinar por R$1,99 no 1º mês')
+
+  // O cupom é só do mensal: no anual volta o preço cheio.
+  await page.getByRole('button', { name: /Anual/ }).click()
+  await expect(gamer.getByTestId('gamer-coupon')).toHaveCount(0)
+  await expect(premium.getByTestId('premium-coupon')).toHaveCount(0)
+  await expect(page.getByTestId('buy-gamer')).toHaveText('Assinar por R$99,90/ano')
+})
+
+test('cupom: sem código no cadastro, nada de preço com cupom', async ({ page }) => {
+  await openPlans(page, 'free@example.com')
+  await expect(page.getByText('Preço com cupom')).toHaveCount(0)
+  await expect(page.getByTestId('buy-gamer')).toHaveText('Assinar por R$9,90/mês')
+})
+
+test('cupom: quem já assina não vê o preço com cupom', async ({ page }) => {
+  await openPlans(page, 'gamer@example.com')
+  await expect(page.getByText('Preço com cupom')).toHaveCount(0)
+})
+
+test('visual: tela de planos com cupom', async ({ page }) => {
+  await disableTracking(page)
+  await openPlans(page, 'cupom@example.com')
+  await settle(page)
+  await expect(page.getByTestId('plan-gamer')).toHaveScreenshot('plans-cupom-gamer.png')
+  await expect(page.getByTestId('plan-premium')).toHaveScreenshot('plans-cupom-premium.png')
+})

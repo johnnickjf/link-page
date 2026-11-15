@@ -25,6 +25,7 @@ Pré-requisito: o backend em `../link-land` com `poetry install` feito.
 | E-mail | Uso |
 |---|---|
 | `free@example.com` | free, 1 página (`/free-page`) |
+| `cupom@example.com` | free, cadastrado com o código `DESCONTO` |
 | `premium@example.com` | premium, `/premium-page` |
 | `gamer@example.com` | gamer, `/gamer-page` |
 | `showcase@example.com` | dono das vitrines `/tpl-{template}` e `/tpl-{template}-themed` |
