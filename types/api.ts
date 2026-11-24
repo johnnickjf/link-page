@@ -1,6 +1,6 @@
 /**
  * Tipos do contrato consumido pelo front.
- * Alinhado ao backend (linkland-PROMPT-BACKEND.md, seção 7). Nenhum `any`.
+ * Alinhado aos schemas do backend (link-land/src). Nenhum `any`.
  */
 
 /** Ids são UUID (string) no backend. */

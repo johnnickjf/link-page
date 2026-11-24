@@ -1,8 +1,6 @@
 # LinkLand — frontend
 
 Cliente fino em **Nuxt 3 + Vue 3 + TypeScript** para o backend do LinkLand.
-Specs: [`linkpage-PROMPT-FRONTEND.md`](./linkpage-PROMPT-FRONTEND.md) (front) ·
-[`linkland-PROMPT-BACKEND.md`](./linkland-PROMPT-BACKEND.md) (contrato da API).
 
 ## Stack
 
@@ -29,7 +27,7 @@ Em produção, sobrescreva com `NUXT_PUBLIC_API_BASE`.
 
 ## Deploy
 
-Pronto pra Railway (Nuxt SSR → servidor Node). Ver [`DEPLOY.md`](./DEPLOY.md).
+Railway (Nuxt SSR → servidor Node), configurado em [`railway.json`](./railway.json). Todo push na `main` publica.
 
 ## Status por fase
 
