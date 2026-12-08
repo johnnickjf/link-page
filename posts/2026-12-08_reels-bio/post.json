@@ -1,0 +1,11 @@
+{
+  "canal": "linkland.br",
+  "rede": "instagram",
+  "tipo": "reel",
+  "compartilharNoFeed": true,
+  "rotuloDeIA": true,
+  "video": "video.mp4",
+  "legenda": "legenda.txt",
+  "agendarPara": null,
+  "status": "pronto para agendar"
+}
