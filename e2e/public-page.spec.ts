@@ -93,7 +93,7 @@ test('SEO: canônico sem parâmetros de campanha e dados estruturados de perfil'
 
 test('SEO: página sem foto usa a imagem do LinkLand e sempre tem descrição', async ({ page }) => {
   await page.goto('/sem-avatar') // sem foto e sem bio
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'http://127.0.0.1:3100/og-image.png')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'http://127.0.0.1:3100/brand/linkland-og-image_1200x630.png')
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')
   const description = await page.locator('meta[name="description"]').getAttribute('content')
   expect(description).toContain('Sem Avatar')

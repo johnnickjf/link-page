@@ -21,16 +21,16 @@ useSeoMeta({
     'Reúna todos os seus links, redes sociais e WhatsApp numa página única, bonita e rápida. Grátis para começar, sem cartão de crédito.',
   ogType: 'website',
   ogUrl: SITE_URL,
-  ogImage: `${SITE_URL}/og-image.png`,
+  ogImage: `${SITE_URL}/brand/linkland-og-image_1200x630.png`,
   ogImageWidth: 1200,
   ogImageHeight: 630,
-  ogImageAlt: 'LinkLand — todos os seus links, uma página só.',
+  ogImageAlt: 'Logo do LinkLand e o endereço linkland.me',
   ogLocale: 'pt_BR',
   twitterCard: 'summary_large_image',
   twitterTitle: 'LinkLand · Sua página de links, do jeito brasileiro',
   twitterDescription:
     'A alternativa brasileira ao Linktree. Crie sua página de links grátis e publique na bio em minutos.',
-  twitterImage: `${SITE_URL}/og-image.png`,
+  twitterImage: `${SITE_URL}/brand/linkland-og-image_1200x630.png`,
 })
 
 useHead({
@@ -237,7 +237,7 @@ const organizationJsonLd = {
   '@type': 'Organization',
   name: 'LinkLand',
   url: SITE_URL,
-  logo: `${SITE_URL}/logo.svg`,
+  logo: `${SITE_URL}/brand/linkland-logo_cor.png`,
   description:
     'Plataforma brasileira para criar páginas de links (link na bio) para Instagram, TikTok e redes sociais.',
 }

@@ -1,8 +1,8 @@
 # Templates de e-mail — LinkLand
 
 Referência de "front" dos e-mails que o **backend** envia (`src/notifier/`). HTML
-com a identidade refinada (cores da marca, wordmark), pronto pra popular com as
-variáveis. **Copie para `src/notifier/templates/`** no backend e renderize com o seu
+com a identidade de 10/12/2026 (logo oficial "L Conectada" e o roxo da marca), pronto
+pra popular com as variáveis. **Copie para `src/notifier/templates/`** no backend e renderize com o seu
 engine (Jinja2 recomendado — a sintaxe `{{ }}` / `{% if %}` já é Jinja2).
 
 ## Arquivos
@@ -22,6 +22,7 @@ engine (Jinja2 recomendado — a sintaxe `{{ }}` / `{% if %}` já é Jinja2).
 | `{{ reset_url }}` | string (URL completa) | `https://app.linkland.com/reset-password?token=eyJ...` |
 | `{{ expires_minutes }}` | int | `30` |
 | `{{ year }}` | int | `2026` |
+| `{{ logo_url }}` | string (URL completa) | `https://linkland.me/brand/linkland-logo_cor.png` |
 
 > O `reset_url` aponta para a tela do **front**: monte como
 > `f"{FRONTEND_URL}/reset-password?token={token}"`. Se preferir montar no template,
@@ -37,6 +38,7 @@ engine (Jinja2 recomendado — a sintaxe `{{ }}` / `{% if %}` já é Jinja2).
 | `{{ cta_label }}` | string | não | `Criar minha página` |
 | `{{ cta_url }}` | string (URL) | não | `https://app.linkland.com/dashboard` |
 | `{{ year }}` | int | sim | `2026` |
+| `{{ logo_url }}` | string (URL) | sim | `https://linkland.me/brand/linkland-logo_cor.png` |
 
 O botão só aparece se `cta_url` existir (`{% if cta_url %}`). Exemplo de boas-vindas:
 `title="Bem-vindo(a) ao LinkLand!"`, `message="Sua conta está pronta..."`,
@@ -48,17 +50,18 @@ O botão só aparece se `cta_url` existir (`{% if cta_url %}`). Exemplo de boas-
   (os arquivos já têm `<meta charset="utf-8">` e emojis em UTF-8).
 - **CSS:** todo o estilo crítico é **inline** (funciona em Gmail/Outlook/Apple Mail).
   O bloco `<style>` no `<head>` só adiciona responsividade mobile e é ignorado com
-  segurança por clientes que removem `<style>`. **Não há CSS/asset externo** —
-  os arquivos são autossuficientes.
+  segurança por clientes que removem `<style>`. Não há CSS externo; o único asset
+  externo é o PNG do logo.
 - **Layout:** tabelas (`role="presentation"`) + largura máx. 600px, padrão pra e-mail.
   Botão "bulletproof" (tabela + `bgcolor` de fallback).
-- **Fontes:** **não** usamos as fontes da marca (Sora/Inter) — clientes de e-mail não
-  as carregam de forma confiável. Usamos pilha de sistema (`Segoe UI, Roboto, Helvetica, Arial`).
-  A identidade vem das **cores** (`#6366f1` / `#8b5cf6` / `#d946ef`), do wordmark e da
-  barra de gradiente (que degrada para sólido `#6366f1` onde gradiente não é suportado).
-- **Logo:** renderizado como **texto HTML** (Link​Land), não SVG/imagem — SVG não é
-  suportado na maioria dos clientes. Se quiser logo em imagem, hospede um **PNG** e
-  troque o `<span>` do wordmark por `<img src="{{ logo_url }}" alt="LinkLand" height="24">`.
+- **Fontes:** **não** usamos as fontes da marca (Plus Jakarta Sans/Inter) — clientes de
+  e-mail não as carregam de forma confiável. Usamos pilha de sistema (`Segoe UI, Roboto, Helvetica, Arial`).
+  A identidade vem do logo e do roxo principal `#6f3ce0` (barra do topo e botão).
+- **Logo:** PNG oficial `linkland-logo_cor.png`, servido pelo front em `/brand/`. O
+  backend passa `{{ logo_url }}` (montado a partir de `FRONTEND_URL`) para todos os
+  templates. Vai com `width="140" height="36"`: o desenho fica com 134 px, acima do
+  mínimo de 96. SVG não é suportado na maioria dos clientes. Com imagens bloqueadas, o
+  `alt` mostra "LinkLand" no roxo `#3b1690`.
 - **Texto plano (multipart):** para deliverability, envie também uma versão `text/plain`
   (multipart/alternative). Mínimo recomendado para o reset:
   `"Redefina sua senha: {{ reset_url }} (expira em {{ expires_minutes }} min)"`.

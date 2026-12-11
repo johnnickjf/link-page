@@ -1,50 +1,55 @@
 <script setup lang="ts">
-// Logo da marca: símbolo (link em tile com gradiente) + wordmark "LinkLand".
-withDefaults(defineProps<{ to?: string; sm?: boolean; markOnly?: boolean }>(), {
+// Logo oficial "L Conectada" (identidade de 10/12/2026). Os arquivos da marca entram
+// como estão (public/brand/), sem redesenho, gradiente, sombra ou contorno.
+// - Fundo claro: linkland-logo_cor.svg. Fundo escuro: linkland-logo_negativo.svg.
+// - `onDark`: superfície sempre escura (ex.: header da /gamer), só a versão negativa.
+//   Sem ele, a versão acompanha o modo do site (.dark troca para a negativa).
+// Tamanho: o arquivo já traz respiro próprio; com 32 px (sm: 28 px) de altura, o
+// desenho visível tem 119 px (sm: 104 px) de largura, acima do mínimo de 96 px.
+withDefaults(defineProps<{ to?: string; sm?: boolean; onDark?: boolean }>(), {
   to: '/',
   sm: false,
-  markOnly: false,
+  onDark: false,
 })
 
-// id único do gradiente (evita colisão quando há vários logos na página).
-const gradId = useId()
+// Páginas sempre claras (definePageMeta colorMode: 'light'), como a home e o login, não
+// levam a versão negativa e nem baixam o arquivo.
+const colorMode = useColorMode()
+const canBeDark = computed(() => !colorMode.forced || colorMode.value === 'dark')
 </script>
 
 <template>
   <NuxtLink
     :to="to"
-    class="inline-flex items-center gap-2 font-display font-semibold tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-md"
-    aria-label="LinkLand"
+    class="inline-flex shrink-0 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
   >
-    <svg
-      :class="sm ? 'size-6' : 'size-7'"
-      class="shrink-0"
-      viewBox="0 0 32 32"
-      aria-hidden="true"
+    <img
+      v-if="onDark"
+      src="/brand/linkland-logo_negativo.svg"
+      alt="LinkLand"
+      width="1819"
+      height="468"
+      :class="sm ? 'h-7' : 'h-8'"
+      class="w-auto"
     >
-      <defs>
-        <linearGradient :id="gradId" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#6366f1" />
-          <stop offset="50%" stop-color="#8b5cf6" />
-          <stop offset="100%" stop-color="#d946ef" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" :fill="`url(#${gradId})`" />
-      <g
-        transform="translate(6 6) scale(0.835)"
-        fill="none"
-        stroke="#fff"
-        stroke-width="2.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
+    <template v-else>
+      <img
+        src="/brand/linkland-logo_cor.svg"
+        alt="LinkLand"
+        width="1819"
+        height="468"
+        :class="sm ? 'h-7' : 'h-8'"
+        class="w-auto dark:hidden"
       >
-        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-      </g>
-    </svg>
-
-    <span v-if="!markOnly" :class="sm ? 'text-base' : 'text-lg'">
-      Link<span class="text-brand-gradient">Land</span>
-    </span>
+      <img
+        v-if="canBeDark"
+        src="/brand/linkland-logo_negativo.svg"
+        alt="LinkLand"
+        width="1819"
+        height="468"
+        :class="sm ? 'h-7' : 'h-8'"
+        class="hidden w-auto dark:block"
+      >
+    </template>
   </NuxtLink>
 </template>
