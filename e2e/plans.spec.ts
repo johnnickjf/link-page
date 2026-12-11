@@ -49,6 +49,25 @@ test('cadastro pela /gamer guarda o cupom e o perfil gamer', async ({ page }) =>
   expect(stored).toEqual(['DESCONTO', 'gamer'])
 })
 
+test('código do convite não é trocado pelo DESCONTO dos botões do site', async ({ page }) => {
+  // Link do convite: /gamer?referral_code=<código do influenciador>
+  await page.goto('/gamer?referral_code=jbsniper')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('link', { name: 'Quero o plano Gamer' }).click()
+  await expect(page).toHaveURL(/\/register\?kind=gamer&referral_code=DESCONTO$/)
+  await page.waitForLoadState('networkidle')
+  const stored = () => page.evaluate(() => localStorage.getItem('ll_referral_code'))
+  expect(await stored()).toBe('JBSNIPER')
+  // Voltando depois (recarregou, fechou e abriu), o cadastro ainda vem com ele.
+  await page.goto('/register')
+  await page.waitForLoadState('networkidle')
+  await expect(page.locator('input[name="referral_code"], [name="referral_code"] input').first()).toHaveValue('JBSNIPER')
+  // Outro código específico continua podendo trocar.
+  await page.goto('/?referral_code=OUTRO')
+  await page.waitForLoadState('networkidle')
+  expect(await stored()).toBe('OUTRO')
+})
+
 test('logado: home gamer manda para o painel, não para o cadastro', async ({ page }) => {
   await skipOnboarding(page)
   await login(page, 'free@example.com')
