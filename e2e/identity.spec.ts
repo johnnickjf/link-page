@@ -16,14 +16,14 @@ for (const path of LIGHT_PAGES) {
   })
 }
 
-test('fora do logo, a home normal não tem gradiente nem as cores antigas', async ({ page }) => {
+test('a home normal não tem gradiente nem as cores antigas, nem no logo', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   const offenders = await page.evaluate(() => {
     // Limão e azul do palco antigo, e o verde que o site chegou a usar.
     const banned = /(rgb\(44, 18, 200\)|rgb\(212, 255, 63\)|rgb\(13, 116, 89\))/
     return [...document.querySelectorAll('body *')]
-      .filter((el) => !el.closest('[data-testid="template-stage"], a[aria-label="LinkLand"]'))
+      .filter((el) => !el.closest('[data-testid="template-stage"]'))
       .filter((el) => {
         const s = getComputedStyle(el)
         return (
@@ -55,14 +55,48 @@ test('superfície gamer mantém o palco escuro e a palavra em destaque visível'
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#080420')
 })
 
-test('logo é o mesmo, com o gradiente roxo, na home normal e na gamer', async ({ page }) => {
-  for (const path of ['/', '/gamer']) {
+// Identidade de 10/12/2026: os arquivos oficiais do logo, como estão. Versão cor no
+// fundo claro, negativa no escuro (header da /gamer), nunca abaixo de 96 px de desenho.
+// O arquivo tem 909,56 de largura e o desenho ocupa 869,7 dela.
+const DRAWING_RATIO = 869.7 / 909.56
+
+for (const [path, file] of [['/', 'linkland-logo_cor.svg'], ['/gamer', 'linkland-logo_negativo.svg']]) {
+  test(`logo oficial no header e no rodapé de ${path} (${file})`, async ({ page }) => {
     await page.goto(path)
-    const logo = page.getByRole('banner').getByRole('link', { name: 'LinkLand' })
-    await expect(logo.locator('svg rect')).toHaveCount(1)
-    await expect(logo.locator('svg rect')).toHaveAttribute('fill', /^url\(#/)
-    await expect(logo.locator('svg stop').first()).toHaveAttribute('stop-color', '#6366f1')
-    await expect(logo.locator('.text-brand-gradient')).toHaveCSS('background-image', /gradient/)
+    // Rodapé: fundo da página, que nos testes está no modo claro (versão cor).
+    for (const [region, expected] of [[page.getByRole('banner'), file], [page.getByRole('contentinfo'), 'linkland-logo_cor.svg']] as const) {
+      const img = region.getByRole('link', { name: 'LinkLand' }).getByRole('img', { name: 'LinkLand' })
+      await expect(img).toHaveCount(1)
+      await expect(img).toHaveAttribute('src', `/brand/${expected}`)
+      expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
+      const box = (await img.boundingBox())!
+      expect(box.width * DRAWING_RATIO).toBeGreaterThanOrEqual(96)
+    }
+    await expect(page.getByRole('banner').locator('svg stop, .text-brand-gradient')).toHaveCount(0)
+  })
+}
+
+test('ícones, manifest e imagem de compartilhamento da identidade nova', async ({ page, request }) => {
+  await page.goto('/')
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute('href', '/favicon.svg?v=2')
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/site.webmanifest')
+  const hrefs = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+    .evaluateAll((links) => links.map((l) => l.getAttribute('href')!))
+  expect(hrefs).toHaveLength(5)
+
+  const manifestRes = await request.get('/site.webmanifest')
+  expect(manifestRes.ok()).toBe(true)
+  const manifest = await manifestRes.json()
+  expect(manifest).toMatchObject({ name: 'LinkLand', theme_color: '#261254', background_color: '#261254' })
+
+  const ogImage = new URL(await page.locator('meta[property="og:image"]').getAttribute('content') ?? '').pathname
+  expect(ogImage).toBe('/brand/linkland-og-image_1200x630.png')
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', /\/brand\/linkland-og-image_1200x630\.png$/)
+
+  for (const url of [...hrefs, ...manifest.icons.map((i: { src: string }) => i.src), ogImage, '/favicon.ico']) {
+    const res = await request.get(url)
+    expect(res.ok(), url).toBe(true)
+    expect(res.headers()['content-type'], url).toMatch(/^image\//)
   }
 })
 

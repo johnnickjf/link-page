@@ -51,7 +51,7 @@ onMounted(trackVisit)
 // sem foto, a prévia usa a imagem do LinkLand em vez de ficar em branco.
 const canonical = computed(() => (page.value ? publicCanonical(url.origin, page.value) : url.href))
 const description = computed(() => (page.value ? publicDescription(page.value) : undefined))
-const shareImage = computed(() => page.value?.avatar_url || `${url.origin}/og-image.png`)
+const shareImage = computed(() => page.value?.avatar_url || `${url.origin}/brand/linkland-og-image_1200x630.png`)
 
 useHead(() => ({
   link: [{ rel: 'canonical', href: canonical.value }],

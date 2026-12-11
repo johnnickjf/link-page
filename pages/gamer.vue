@@ -16,7 +16,7 @@ useSeoMeta({
   ogDescription: description,
   ogType: 'website',
   ogUrl: `${SITE_URL}/gamer`,
-  ogImage: `${SITE_URL}/og-image.png`,
+  ogImage: `${SITE_URL}/brand/linkland-og-image_1200x630.png`,
   twitterCard: 'summary_large_image',
 })
 useHead({
@@ -107,9 +107,9 @@ useHead({
       Pular para o conteúdo
     </a>
 
-    <header class="on-ink site-header sticky top-0 z-40 backdrop-blur-md">
+    <header class="site-header sticky top-0 z-40 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
-        <Logo to="/" />
+        <Logo to="/" on-dark />
         <nav aria-label="Principal" class="flex items-center gap-1">
           <UButton v-if="!auth.isAuthenticated" to="/login" variant="ghost" color="neutral" class="text-white hover:bg-white/10 active:bg-white/10">Entrar</UButton>
           <UButton :to="signupTo" color="neutral" class="btn-accent font-semibold">

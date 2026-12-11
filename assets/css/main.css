@@ -54,18 +54,6 @@ body {
   overflow-x: clip;
 }
 
-/* Logo: o "Land" leva o gradiente do símbolo. O logo é igual em todas as superfícies;
-   sobre fundo escuro os tons clareiam para continuar legíveis. */
-.text-brand-gradient {
-  background-image: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.on-ink .text-brand-gradient {
-  background-image: linear-gradient(135deg, #a5b4fc 0%, #c4b5fd 50%, #f0abfc 100%);
-}
-
 /* Tons do Nuxt UI com contraste AA sobre fundo claro e escuro. O padrão (500) fica
    logo abaixo do mínimo em texto pequeno. Botões sólidos também ganham cor mais
    cheia. */
@@ -507,15 +495,6 @@ body {
    Usado por index.vue, AuthShell e telas de entrada — nada disso vaza para
    os templates da página pública.
    --------------------------------------------------------------------------- */
-
-/* Padrão de pontos sutil (profundidade sem peso visual). */
-.bg-dots {
-  background-image: radial-gradient(rgb(99 102 241 / 0.16) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-.dark .bg-dots {
-  background-image: radial-gradient(rgb(139 92 246 / 0.12) 1px, transparent 1px);
-}
 
 /* v-reveal (plugins/reveal.client.ts): estado inicial + revelado. */
 .reveal {

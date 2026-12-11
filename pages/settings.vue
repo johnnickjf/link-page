@@ -32,9 +32,10 @@ function pricing(monthly: number, yearly: number) {
 const premium = pricing(PREMIUM_PRICE_MONTHLY, PREMIUM_PRICE_YEARLY)
 const gamer = pricing(GAMER_PRICE_MONTHLY, GAMER_PRICE_YEARLY)
 
-// Conta criada com código de cupom: o checkout mensal tenta o desconto do
-// 1º mês. Só mostra para quem ainda não assina (a subida de plano não usa
-// cupom). Se o cupom não valer, o checkout segue com o preço cheio.
+// Conta criada com código de cupom: o checkout mensal já abre com o desconto
+// do 1º mês. Cupom só vale no mensal (o anual abre sem desconto e sem campo de
+// cupom). Só mostra para quem ainda não assina (a subida de plano não usa
+// cupom). Se o cupom não valer, o checkout abre com o campo de cupom livre.
 const showCoupon = computed(() => isFree.value && !!auth.user?.has_referral && interval.value === 'monthly')
 
 const yearlyDiscountPct = Math.round(
