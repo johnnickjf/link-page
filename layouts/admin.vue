@@ -9,6 +9,7 @@ const nav = [
   { label: 'Dashboard', to: '/admin', icon: 'i-lucide-layout-dashboard' },
   { label: 'Usuários', to: '/admin/users', icon: 'i-lucide-users' },
   { label: 'Suporte', to: '/admin/support', icon: 'i-lucide-life-buoy' },
+  { label: 'Convites', to: '/admin/convites', icon: 'i-lucide-mail-plus' },
 ]
 
 function isActive(to: string): boolean {

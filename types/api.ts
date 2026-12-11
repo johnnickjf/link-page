@@ -591,3 +591,69 @@ export interface AdminSupportDetail {
 export interface ReplySupportPayload {
   message: string
 }
+
+// ---------------------------------------------------------------------------
+// Convites do admin (/system/invites/*)
+// ---------------------------------------------------------------------------
+
+export type InviteArea = 'gamer' | 'premium' | 'general'
+export type InviteGoal = 'use' | 'promote' | 'ambassador'
+export type InviteTarget = 'register' | 'gamer' | 'home'
+
+/** O que vira o e-mail. Aceita {nome}, {cupom}, {desconto} e {link}. */
+export interface InviteContent {
+  subject: string
+  message: string
+  cta_label: string
+  cta_target: InviteTarget
+  coupon: string | null
+}
+
+export interface InviteTemplatePayload extends InviteContent {
+  name: string
+  area: InviteArea
+  goal: InviteGoal
+}
+
+export interface InviteTemplate extends InviteTemplatePayload {
+  id: ID
+  created_at: string
+  updated_at: string
+}
+
+export interface InviteCoupon {
+  code: string
+  discount: string
+}
+
+export interface InvitePreview {
+  subject: string
+  html: string
+}
+
+export interface InviteSendPayload extends InviteContent {
+  to_name: string
+  to_email: string
+  template_id?: ID | null
+  test?: boolean
+}
+
+export interface InviteSent {
+  id: ID
+  to_name: string
+  to_email: string
+  subject: string
+  message: string
+  coupon: string | null
+  template_name: string | null
+  created_at: string
+  signups: number
+  subscribers: number
+}
+
+export interface InviteSentParams {
+  q?: string
+  email?: string
+  page?: number
+  page_size?: number
+}

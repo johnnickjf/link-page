@@ -1,4 +1,4 @@
-import type { Plan, SupportStatus, SupportType } from '~/types/api'
+import type { InviteArea, InviteGoal, InviteTarget, Plan, SupportStatus, SupportType } from '~/types/api'
 
 export const planLabel: Record<Plan, string> = {
   free: 'Free',
@@ -46,3 +46,31 @@ export function formatDate(iso?: string, monthFormat: 'short' | 'long' = 'short'
     year: 'numeric',
   })
 }
+
+// ---- Convites (/admin/convites) ----
+// Para uma opção nova: inclua aqui e no Literal do back (src/invite/schemas).
+export const inviteAreaLabel: Record<InviteArea, string> = {
+  gamer: 'Jogos',
+  premium: 'Premium',
+  general: 'Geral',
+}
+
+export const inviteGoalLabel: Record<InviteGoal, string> = {
+  use: 'Usar',
+  promote: 'Divulgar',
+  ambassador: 'Embaixador',
+}
+
+export const inviteGoalBadgeColor: Record<InviteGoal, 'neutral' | 'primary' | 'warning'> = {
+  use: 'neutral',
+  promote: 'primary',
+  ambassador: 'warning',
+}
+
+export const inviteTargetLabel: Record<InviteTarget, string> = {
+  register: 'Cadastro',
+  gamer: 'Página gamer',
+  home: 'Página inicial',
+}
+
+export const inviteVariables = ['{nome}', '{cupom}', '{desconto}', '{link}'] as const

@@ -7,6 +7,14 @@ import type {
   AdminUser,
   AdminUserListParams,
   ID,
+  InviteContent,
+  InviteCoupon,
+  InvitePreview,
+  InviteSendPayload,
+  InviteSent,
+  InviteSentParams,
+  InviteTemplate,
+  InviteTemplatePayload,
   MessageResponse,
   Paginated,
   ReplySupportPayload,
@@ -99,7 +107,64 @@ export function useAdminApi() {
     })
   }
 
+  // ---- Convites ----
+  function listInviteTemplates() {
+    return request<InviteTemplate[]>('/system/invites/templates')
+  }
+
+  function createInviteTemplate(payload: InviteTemplatePayload) {
+    return request<InviteTemplate>('/system/invites/templates', {
+      method: 'POST',
+      body: payload,
+    })
+  }
+
+  function updateInviteTemplate(id: ID, payload: InviteTemplatePayload) {
+    return request<InviteTemplate>(`/system/invites/templates/${id}`, {
+      method: 'PUT',
+      body: payload,
+    })
+  }
+
+  function deleteInviteTemplate(id: ID) {
+    return request<MessageResponse>(`/system/invites/templates/${id}`, {
+      method: 'DELETE',
+    })
+  }
+
+  function listInviteCoupons(refresh = false) {
+    return request<InviteCoupon[]>('/system/invites/coupons', {
+      query: refresh ? { refresh: true } : undefined,
+    })
+  }
+
+  function previewInvite(payload: InviteContent & { to_name?: string }) {
+    return request<InvitePreview>('/system/invites/preview', {
+      method: 'POST',
+      body: payload,
+    })
+  }
+
+  function sendInvite(payload: InviteSendPayload) {
+    return request<MessageResponse>('/system/invites/send', {
+      method: 'POST',
+      body: payload,
+    })
+  }
+
+  function listSentInvites(params: InviteSentParams = {}) {
+    return request<Paginated<InviteSent>>('/system/invites/sent', { query: params })
+  }
+
   return {
+    listInviteTemplates,
+    createInviteTemplate,
+    updateInviteTemplate,
+    deleteInviteTemplate,
+    listInviteCoupons,
+    previewInvite,
+    sendInvite,
+    listSentInvites,
     getDashboard,
     listUsers,
     getUser,

@@ -37,6 +37,10 @@ export const test = base.extend<{ consoleErrors: string[] }>({
       // A barra do toast conta o tempo com Date.now(), e o relógio do WSL volta ~2,5 s a
       // cada 30 s: durante o salto o valor passa de 100%. Não acontece fora do WSL.
       if (/Invalid prop `value`.*`ProgressRoot`/.test(text)) return
+      // O Playwright tenta rodar script em todo frame; num iframe com `sandbox` sem
+      // allow-scripts (pré-visualização do convite) o Chrome bloqueia e avisa.
+      // Acontece até num iframe dentro de /robots.txt: não vem do site.
+      if (/^Blocked script execution in 'about:srcdoc'/.test(text)) return
       errors.push(`console: ${text}`)
     })
     await use(errors)

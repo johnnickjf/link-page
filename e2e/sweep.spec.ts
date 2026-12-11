@@ -14,7 +14,15 @@ const PUBLIC_ROUTES = [
   '/termos', '/privacidade', '/nao-existe-xyz',
 ]
 const USER_ROUTES = ['/dashboard', '/settings', '/account', '/support', '/cancelamento']
-const ADMIN_ROUTES = ['/admin', '/admin/users', '/admin/support']
+const ADMIN_ROUTES = [
+  '/admin',
+  '/admin/users',
+  '/admin/support',
+  '/admin/convites',
+  '/admin/convites/modelos',
+  '/admin/convites/modelos/novo',
+  '/admin/convites/enviados',
+]
 
 /** Elementos que saem da viewport na horizontal (exceto os recortados de propósito). */
 async function overflowing(page: Page): Promise<string[]> {
@@ -49,6 +57,9 @@ async function audit(page: Page, consoleErrors: string[], path: string) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .exclude('[data-testid="template-stage"] .stage-phone')
+    // Pré-visualização do convite: é o e-mail (não a tela) e o iframe é isolado,
+    // sem scripts, então o axe não consegue entrar nele e ficaria esperando.
+    .exclude('[data-testid="invite-preview-frame"]')
     .analyze()
   expect(
     violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`),
@@ -233,7 +244,7 @@ for (const width of [320, 360]) {
     await page.context().clearCookies()
     await login(page, 'admin@example.com')
     await expect(page).toHaveURL(/\/admin$/)
-    for (const path of ['/admin', '/admin/users', '/admin/support']) {
+    for (const path of ADMIN_ROUTES) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
       expect(await overflowing(page), `fora da tela em ${path} (${width}px)`).toEqual([])
