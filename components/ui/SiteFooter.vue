@@ -63,7 +63,7 @@
             class="inline-flex items-center gap-1.5 transition hover:text-gray-900 dark:hover:text-gray-100"
           >
             <img
-              src="https://trackpath.com.br/assets/logo/favicon.png"
+              src="https://trackpath.com.br/assets/site/fantasma/icone-app.svg"
               alt="TrackPath"
               width="16"
               height="16"

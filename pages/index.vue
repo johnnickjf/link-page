@@ -615,7 +615,7 @@ useHead({
         <div class="mx-auto flex max-w-6xl flex-col justify-between gap-5 px-5 sm:flex-row sm:items-center">
           <div class="flex items-center gap-3">
             <img
-              src="https://trackpath.com.br/assets/logo/favicon.png"
+              src="https://trackpath.com.br/assets/site/fantasma/icone-app.svg"
               alt="TrackPath"
               width="36"
               height="36"
