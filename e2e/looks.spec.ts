@@ -37,6 +37,34 @@ test('fundos: o catálogo do site é o mesmo do backend', async ({ request }) =>
   expect(BACKGROUND_PRESETS.map(pick)).toEqual(api.map(pick))
 })
 
+// ---- Rodapé ----
+
+test('rodapé: no fim da tela em página curta, depois do conteúdo em página longa', async ({ page }) => {
+  await disableTracking(page)
+  const measure = () => page.evaluate(() => {
+    const legal = document.querySelector('.lp-legal')!.getBoundingClientRect()
+    const previous = document.querySelector('.lp-legal')!.previousElementSibling!.getBoundingClientRect()
+    return { legalBottom: legal.bottom + scrollY, gap: legal.top - previous.bottom, height: document.documentElement.scrollHeight, view: innerHeight }
+  })
+  const width = page.viewportSize()!.width
+  for (const template of TEMPLATES) {
+    // Tela alta: qualquer página de teste fica curta.
+    await page.setViewportSize({ width, height: 2600 })
+    await page.goto(`/foto-square-${template}`)
+    await settle(page)
+    const short = await measure()
+    expect(short.height, `${template}: sem rolagem`).toBe(short.view)
+    expect(short.view - short.legalBottom, `${template}: perto do fim`).toBeLessThanOrEqual(48)
+    expect(short.view - short.legalBottom, `${template}: sem colar`).toBeGreaterThanOrEqual(16)
+
+    await page.setViewportSize({ width, height: 320 })
+    const long = await measure()
+    expect(long.height, `${template}: com rolagem`).toBeGreaterThan(long.view)
+    expect(long.gap, `${template}: não cobre o conteúdo`).toBeGreaterThanOrEqual(0)
+    expect(long.height - long.legalBottom, `${template}: fim da página`).toBeLessThanOrEqual(48)
+  }
+})
+
 // ---- Fundos ----
 
 for (const preset of BACKGROUND_PRESETS) {

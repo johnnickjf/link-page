@@ -602,6 +602,25 @@ body {
   .lp-link:active, .lp-social:active { transform: none; }
 }
 
+/* Página pública: ocupa a altura visível (no celular, sem contar a barra do
+   navegador) e empurra o rodapé para o fim da tela quando o conteúdo é curto. */
+.lp-viewport,
+.lp-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.lp-page {
+  display: flex;
+  flex-direction: column;
+}
+.lp-page > .lp-animate {
+  flex: 1 0 auto;
+}
+/* Respiro mínimo antes do rodapé, para a página longa. */
+.lp-animate > :has(+ .lp-legal) {
+  margin-bottom: 1.25rem;
+}
+
 /* ---------------------------------------------------------------------------
    Editor: miniaturas de combinação, fundo e formato da foto.
    --------------------------------------------------------------------------- */

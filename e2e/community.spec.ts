@@ -46,6 +46,24 @@ test('os botões do topo não cobrem o conteúdo', async ({ page }) => {
   }
 })
 
+test('toque antes de a página ficar pronta não se perde', async ({ page }) => {
+  // Celular lento: o HTML já está na tela e o JavaScript ainda não chegou.
+  let release = () => {}
+  const ready = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/_nuxt/*.js', async (route) => {
+    await ready
+    await route.continue()
+  })
+  await page.goto('/tpl-minimal', { waitUntil: 'commit' })
+  await page.getByRole('button', { name: 'Convidar para o LinkLand' }).click()
+  await expect(page.getByTestId('share-sheet')).toHaveCount(0)
+  release()
+  await expect(page.getByTestId('invite-message')).toContainText('Template Minimal está te convidando')
+  // Fechou, ficou fechada: o toque anotado só vale uma vez.
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('share-sheet')).toHaveCount(0)
+})
+
 test('convite sem cupom ativo não promete desconto', async ({ page }) => {
   await page.goto('/tpl-minimal')
   await settle(page)

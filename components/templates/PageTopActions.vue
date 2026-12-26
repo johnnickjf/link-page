@@ -10,7 +10,28 @@ const url = useRequestURL()
 const pageUrl = computed(() => `${url.origin}/${props.slug}`)
 const mode = ref<'share' | 'invite' | null>(null)
 
+// O HTML chega antes do JavaScript, e um toque nesse intervalo se perderia (celular lento).
+// Este script mínimo anota o toque, e a folha abre assim que a página estiver pronta.
+type EarlyTap = { lpEarlyTap?: string }
+useHead({
+  script: [{
+    key: 'lp-early-tap',
+    innerHTML: "addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.lp-top__btn');if(b)window.lpEarlyTap=b.dataset.action},true)",
+  }],
+})
+onMounted(() => {
+  const tap = (window as EarlyTap).lpEarlyTap
+  if (tap === 'invite') openInvite()
+  else if (tap === 'share') share()
+})
+
+function openInvite(): void {
+  delete (window as EarlyTap).lpEarlyTap
+  mode.value = 'invite'
+}
+
 async function share(): Promise<void> {
+  delete (window as EarlyTap).lpEarlyTap
   // No celular, a folha do próprio sistema já traz os aplicativos da pessoa.
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try {
@@ -26,10 +47,10 @@ async function share(): Promise<void> {
 
 <template>
   <div class="lp-top" :class="{ 'lp-top--solid': solid }">
-    <button type="button" class="lp-top__btn" aria-label="Convidar para o LinkLand" title="Convidar para o LinkLand" @click="mode = 'invite'">
+    <button type="button" class="lp-top__btn" data-action="invite" aria-label="Convidar para o LinkLand" title="Convidar para o LinkLand" @click="openInvite">
       <UIcon name="i-lucide-user-plus" class="size-[1.15rem]" aria-hidden="true" />
     </button>
-    <button type="button" class="lp-top__btn" aria-label="Compartilhar esta página" title="Compartilhar esta página" @click="share">
+    <button type="button" class="lp-top__btn" data-action="share" aria-label="Compartilhar esta página" title="Compartilhar esta página" @click="share">
       <UIcon name="i-lucide-share-2" class="size-[1.15rem]" aria-hidden="true" />
     </button>
 

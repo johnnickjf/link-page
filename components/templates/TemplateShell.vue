@@ -43,7 +43,7 @@ const overPhoto = computed(
 
 <template>
   <div
-:class="['lp-root', rootClass, background ? 'lp-has-bg' : '', preview ? 'relative min-h-full' : 'min-h-screen', whatsapp && !preview ? 'pb-28' : '']"
+:class="['lp-root', rootClass, background ? 'lp-has-bg' : '', preview ? 'relative min-h-full' : 'lp-page', whatsapp && !preview ? 'pb-28' : '']"
     :style="rootStyle"
     :data-icon-mode="iconMode"
     :data-avatar="avatarShape"
@@ -91,7 +91,8 @@ const overPhoto = computed(
 
       <BrandingBadge v-if="showBranding" />
 
-      <PageLegalLinks v-if="pageSlug" :slug="pageSlug" />
+      <!-- Sem o botão do WhatsApp embaixo, a linha desce mais um pouco. -->
+      <PageLegalLinks v-if="pageSlug" :slug="pageSlug" :class="{ '-mb-6': !whatsapp }" />
     </div>
 
     <WhatsappButton v-if="whatsapp" :config="whatsapp.config" :fixed="!preview" :data-block-id="whatsapp.id" />

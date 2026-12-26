@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Rodapé discreto da página publicada: canal de denúncia, termos e privacidade.
+// Página curta: fica no fim da tela. Página longa: vem depois do conteúdo.
 defineProps<{ slug: string }>()
 </script>
 
@@ -16,7 +17,12 @@ defineProps<{ slug: string }>()
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: 1.25rem;
+  align-self: center;
+  margin-top: auto;
+  border-radius: 9999px;
+  /* Apaga o desenho do fundo (grade, confete, código) atrás do texto, em qualquer cor. */
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   color: var(--lp-muted, #6b7280);
   font-size: 0.6875rem;
 }
