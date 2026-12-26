@@ -268,6 +268,74 @@ test('Gamer: usa os animados do pacote gamer sem aviso', async ({ page }) => {
   await back
 })
 
+test('ajustes finos: cor sólida e degradê no fundo, sem mexer no resto', async ({ page, consoleErrors }) => {
+  await openLook(page, 'premium@example.com')
+  const preview = page.locator('.lp-root').locator('visible=true').first()
+  await page.locator('[data-shape="cover"]').click()
+
+  // Da parte Fundo, um toque leva às cores, em qualquer estilo.
+  for (const look of ['standard', 'gamer']) {
+    await page.locator(`[data-look="${look}"]`).click()
+    await expect(page.getByTestId('background-colors')).toBeVisible()
+  }
+  await page.getByTestId('background-colors').click()
+  const fine = page.getByTestId('fine-background')
+  await expect(fine).toBeInViewport()
+
+  await fine.getByRole('button', { name: 'Cor sólida' }).click()
+  await fine.getByLabel('Cor', { exact: true }).fill('#1e3a5f')
+  await expect(preview).toHaveCSS('background-color', 'rgb(30, 58, 95)')
+
+  await fine.getByRole('button', { name: 'Degradê' }).click()
+  await fine.getByLabel('Começa em').fill('#101828')
+  await fine.getByLabel('Termina em').fill('#3b0764')
+  await fine.getByRole('button', { name: 'Da esquerda para a direita' }).click()
+  await expect(preview).toHaveCSS('background-image', 'linear-gradient(90deg, rgb(16, 24, 40), rgb(59, 7, 100))')
+  await expect(preview).toHaveAttribute('data-avatar', 'cover')
+
+  // Desenho pronto depois da cor: troca só o fundo. Desfazer volta ao degradê.
+  await page.locator('[data-look="standard"]').click()
+  await page.locator('[data-background-option="noite"]').click()
+  await expect(preview).toHaveAttribute('data-avatar', 'cover')
+  await expect(fine).toContainText('Em uso: ')
+  await page.getByRole('button', { name: 'Desfazer' }).first().click()
+  await expect(preview).toHaveCSS('background-image', /linear-gradient\(90deg/)
+
+  // Combinação e tema também não mexem no formato da foto.
+  await page.locator('[data-kit="doce"]').click()
+  await expect(preview).toHaveAttribute('data-avatar', 'cover')
+  await page.getByRole('radio', { name: /Classic/ }).click()
+  await expect(preview).toHaveAttribute('data-avatar', 'cover')
+  expect(consoleErrors).toEqual([])
+})
+
+test('ajustes finos: avisa e conserta o texto difícil de ler', async ({ page }) => {
+  await openLook(page, 'premium@example.com')
+  const preview = page.locator('.lp-root').locator('visible=true').first()
+  await page.getByTestId('background-colors').click()
+  const fine = page.getByTestId('fine-background')
+  await fine.getByRole('button', { name: 'Cor sólida' }).click()
+  for (const [color, ink] of [['#0f172a', '#ffffff'], ['#fef3c7', '#111827']] as const) {
+    await fine.getByLabel('Cor', { exact: true }).fill(color)
+    // O texto pode já servir (padrão do tema ou ajuste anterior): força o caso ruim.
+    await page.getByLabel('Cor do texto').fill(color)
+    await expect(fine).toContainText('difícil de ler')
+    await fine.getByRole('button', { name: 'Ajustar o texto' }).click()
+    await expect(fine).not.toContainText('difícil de ler')
+    await expect(preview.locator('h1').first()).toHaveCSS('color', `rgb(${rgb(ink).join(', ')})`)
+  }
+})
+
+test('fundo de cor é Premium: Free experimenta e o aviso vem ao salvar', async ({ page }) => {
+  await openLook(page, 'free@example.com')
+  await page.getByTestId('background-colors').click()
+  const fine = page.getByTestId('fine-background')
+  await expect(fine).toContainText('Premium')
+  await fine.getByRole('button', { name: 'Degradê' }).click()
+  await page.getByRole('button', { name: 'Salvar aparência' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Fundo criado por você')
+})
+
 // ---- Primeira página ----
 
 test('tutorial cria a primeira página com visual e contatos', async ({ page, request, consoleErrors }, info) => {

@@ -3,11 +3,13 @@ import type { Theme } from '~/types/api'
 import { backgroundThumb } from '~/utils/backgroundArt'
 import type { LookFilter, LookItem } from '~/utils/looks'
 
-// Fundos prontos (estáticos em todos os planos, animados nos pagos) e, no Premium, cor,
-// gradiente ou imagem próprios.
+// Fundos prontos (estáticos em todos os planos, animados nos pagos) e, no Premium, imagem
+// própria. Cor sólida e degradê ficam nos ajustes finos (FineBackground).
 const theme = defineModel<Theme>({ required: true })
 const filter = defineModel<LookFilter>('filter', { required: true })
 const props = defineProps<{ template: string }>()
+/** `colors`: levar aos ajustes finos, onde ficam cor sólida e degradê. */
+const emit = defineEmits<{ colors: [] }>()
 
 const auth = useAuthStore()
 const { uploadImage } = useImageUpload()
@@ -18,27 +20,15 @@ const still = computed(() => shown.value.filter((b) => !b.animated))
 const animated = computed(() => shown.value.filter((b) => b.animated))
 
 const CUSTOM: LookItem = { plan: 'premium' }
-const isCustom = computed(() => CUSTOM_TYPES.some((t) => t.value === theme.value.background_type))
-const showCustom = computed(() => isCustom.value || matchesLook(CUSTOM, filter.value))
+const isImage = computed(() => theme.value.background_type === 'image')
+const showImage = computed(() => isImage.value || matchesLook(CUSTOM, filter.value))
+const OWN_NAMES: Record<string, string> = { color: 'cor sólida', gradient: 'degradê', image: 'sua imagem' }
 const current = computed<{ name: string, look?: LookItem }>(() => {
   const preset = backgroundPreset(theme.value)
   if (preset) return { name: preset.name, look: preset }
-  return { name: isCustom.value ? 'fundo que você criou' : 'fundo do tema' }
+  return { name: OWN_NAMES[theme.value.background_type ?? ''] ?? 'fundo do tema' }
 })
 const original = computed(() => templateSwatch(props.template))
-
-const CUSTOM_TYPES = [
-  { value: 'color', label: 'Cor' },
-  { value: 'gradient', label: 'Gradiente' },
-  { value: 'image', label: 'Imagem' },
-] as const
-
-const directions = [
-  { value: '135deg', label: '↘', aria: 'Diagonal (baixo-direita)' },
-  { value: '90deg', label: '→', aria: 'Horizontal (direita)' },
-  { value: '180deg', label: '↓', aria: 'Vertical (baixo)' },
-  { value: '45deg', label: '↗', aria: 'Diagonal (cima-direita)' },
-]
 
 function isLocked(b: BackgroundPreset): boolean {
   return b.plan !== 'free' && !auth.hasFeature(`background:${b.id}`)
@@ -46,9 +36,8 @@ function isLocked(b: BackgroundPreset): boolean {
 function choose(b: BackgroundPreset): void {
   theme.value = applyBackground(theme.value, b)
 }
-function chooseCustom(type: (typeof CUSTOM_TYPES)[number]['value']): void {
-  if (theme.value.background_type === type) return
-  theme.value = { ...applyBackground(theme.value, null), background_type: type }
+function chooseImage(): void {
+  if (!isImage.value) theme.value = { ...applyBackground(theme.value, null), background_type: 'image' }
 }
 const isActive = (b: BackgroundPreset) =>
   theme.value.background_type === 'preset' && theme.value.background_preset === b.id
@@ -105,56 +94,31 @@ const isActive = (b: BackgroundPreset) =>
       </div>
     </div>
 
-    <div v-if="showCustom" class="mt-4">
-      <p class="mb-2 flex items-center gap-2 text-xs font-medium text-gray-600 dark:text-gray-300">
-        Faça o seu
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <UButton
+        v-if="showImage"
+        size="sm"
+        icon="i-lucide-image"
+        :variant="isImage ? 'solid' : 'subtle'"
+        :color="isImage ? 'primary' : 'neutral'"
+        :aria-pressed="isImage"
+        @click="chooseImage"
+      >
+        Sua imagem
         <UBadge v-if="!canCustom" color="primary" variant="subtle" size="sm">Premium</UBadge>
-      </p>
-      <div class="flex flex-wrap gap-2">
-        <UButton
-          v-for="t in CUSTOM_TYPES"
-          :key="t.value"
-          size="sm"
-          :variant="theme.background_type === t.value ? 'solid' : 'subtle'"
-          :color="theme.background_type === t.value ? 'primary' : 'neutral'"
-          @click="chooseCustom(t.value)"
-        >
-          {{ t.label }}
-        </UButton>
-      </div>
-
-      <div v-if="isCustom" class="mt-3">
-        <ColorField v-if="theme.background_type === 'color'" v-model="theme.background_value" label="Cor de fundo" />
-
-        <div v-else-if="theme.background_type === 'gradient'" class="space-y-3">
-          <div class="grid grid-cols-2 gap-3">
-            <ColorField v-model="theme.background_from" label="De" />
-            <ColorField v-model="theme.background_to" label="Para" />
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <UButton
-              v-for="d in directions"
-              :key="d.value"
-              size="sm"
-              :aria-label="d.aria"
-              :variant="theme.background_direction === d.value ? 'solid' : 'subtle'"
-              :color="theme.background_direction === d.value ? 'primary' : 'neutral'"
-              @click="theme.background_direction = d.value"
-            >
-              {{ d.label }}
-            </UButton>
-          </div>
-        </div>
-
-        <ImageUploadField
-          v-else-if="theme.background_type === 'image'"
-          v-model="theme.background_value"
-          :uploader="uploadImage"
-          rounded="lg"
-          label="Imagem de fundo"
-        />
-      </div>
+      </UButton>
+      <UButton size="sm" icon="i-lucide-paint-bucket" variant="subtle" color="neutral" data-testid="background-colors" @click="emit('colors')">
+        Cor ou degradê
+      </UButton>
     </div>
+    <ImageUploadField
+      v-if="isImage"
+      v-model="theme.background_value"
+      class="mt-3"
+      :uploader="uploadImage"
+      rounded="lg"
+      label="Imagem de fundo"
+    />
     <LookNext v-model="filter" />
   </div>
 </template>

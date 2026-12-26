@@ -386,7 +386,7 @@ async function confirmDelete(): Promise<void> {
     </div>
 
     <!-- Lista -->
-    <div v-else class="mt-6 grid gap-4 sm:grid-cols-2">
+    <div v-else class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div
         v-for="page in pagesStore.pages"
         :key="page.id"

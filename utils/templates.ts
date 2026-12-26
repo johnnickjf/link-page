@@ -17,6 +17,13 @@ export const TEMPLATE_SWATCHES: Record<string, { bg: string, bar: string, ring?:
   terminal: { bg: '#050806', bar: '#39ff88' },
   quest: { bg: 'radial-gradient(70% 60% at 50% 0%, #4c2a7a, #14101d 75%)', bar: '#c084fc' },
 }
+
+/** Templates cujos botões são translúcidos: num fundo pronto, o desenho apareceria
+    por trás do texto do botão. Neles o botão usa a cor sólida do próprio fundo. */
+export const TRANSLUCENT_TEMPLATES = new Set(['gradient', 'neon', 'arcade', 'hud', 'aurora', 'noir', 'terminal', 'quest'])
+/** Templates de fundo claro (texto escuro por padrão). */
+export const LIGHT_TEMPLATES = new Set(['minimal', 'classic', 'cozy', 'aurora'])
+
 const FALLBACK_SWATCH = { bg: '#f1f5f9', bar: '#cbd5e1' }
 
 export function templateSwatch(id: string): { bg: string, bar: string, ring?: string } {

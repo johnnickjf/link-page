@@ -19,10 +19,6 @@ const JUSTIFY_MAP: Record<string, string> = {
   right: 'flex-end',
 }
 
-/** Templates cujos botões são translúcidos: num fundo pronto, o desenho apareceria
-    por trás do texto do botão. Neles o botão usa a cor sólida do próprio fundo. */
-const TRANSLUCENT = new Set(['gradient', 'neon', 'arcade', 'hud', 'aurora', 'noir', 'terminal', 'quest'])
-
 /** Monta o `background` CSS a partir do theme (cor / gradiente / imagem). */
 function backgroundCss(t: Theme): string | undefined {
   if (t.background_type === 'color' && t.background_value) {
@@ -79,7 +75,7 @@ export function useTemplateLayout(props: TemplateInput, defaultAccent = '#4f46e5
   /** O botão tem cor própria: o hover do template não pode trocar o fundo dele. */
   const ownButton = computed(
     () => Boolean(props.theme?.button_color)
-      || Boolean(background.value && TRANSLUCENT.has(props.templateId ?? '')),
+      || Boolean(background.value && TRANSLUCENT_TEMPLATES.has(props.templateId ?? '')),
   )
 
   const showBranding = computed(() => !props.theme?.hide_branding)

@@ -147,6 +147,23 @@ test('premium: dashboard lista a página e o plano', async ({ page, consoleError
   expect(consoleErrors).toEqual([])
 })
 
+test('painel: nome e endereço compridos não passam da tela', async ({ page }) => {
+  await page.route(/:\d+\/page(\?.*)?$/, async (route) => {
+    const response = await route.fetch()
+    const pages = await response.json()
+    for (const p of pages) Object.assign(p, { slug: 'consertos-e-reformas-em-geral-de-joinville-e-regiao', title: 'Consertos e Reformas em Geral de Joinville e Região' })
+    await route.fulfill({ response, json: pages })
+  })
+  await skipOnboarding(page)
+  await login(page, 'premium@example.com')
+  await expect(page.getByText('/consertos-e-reformas-em-geral').first()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  for (const card of await page.getByTestId('page-swatch').all()) {
+    const right = await card.evaluate((el) => el.parentElement!.parentElement!.getBoundingClientRect().right)
+    expect(right).toBeLessThanOrEqual(page.viewportSize()!.width)
+  }
+})
+
 test('premium: preview do editor renderiza o template', async ({ page }) => {
   await skipOnboarding(page)
   await login(page, 'premium@example.com')

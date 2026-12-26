@@ -24,6 +24,20 @@ const quickTheme = computed({
 
 // As fontes de exemplo (10 famílias) só são baixadas quando a pessoa abre os ajustes.
 const showFine = ref(false)
+const fineColors = useTemplateRef<HTMLElement>('fineColors')
+
+/** "Cor ou degradê", na parte Fundo: abre os ajustes finos já no lugar certo. */
+async function openColors(): Promise<void> {
+  showFine.value = true
+  await nextTick()
+  const el = fineColors.value
+  if (!el) return
+  // Abaixo do que está fixo no topo (menu e prévia do celular).
+  const preview = document.querySelector('[data-testid="mini-preview"]')
+  const covered = (preview ? preview.getBoundingClientRect().bottom : 64) + 16
+  window.scrollBy({ top: el.getBoundingClientRect().top - covered, behavior: 'instant' })
+  el.focus({ preventScroll: true })
+}
 
 const showLevel = computed({
   get: () => Boolean(theme.value.show_level),
@@ -103,7 +117,7 @@ const FONTS = [
     <div class="space-y-6">
       <PhotoShapePicker v-model="quickTheme" :avatar-url="avatarUrl" />
       <KitPicker v-model="quickTheme" v-model:filter="filter" :template="template" />
-      <BackgroundPicker v-model="quickTheme" v-model:filter="filter" :template="template" />
+      <BackgroundPicker v-model="quickTheme" v-model:filter="filter" :template="template" @colors="openColors" />
 
       <!-- Ajustes finos: para quem quer mexer em cada detalhe. -->
       <div class="rounded-xl border border-gray-200 dark:border-gray-700">
@@ -117,14 +131,18 @@ const FONTS = [
         <UIcon name="i-lucide-sliders-horizontal" class="size-5 shrink-0 text-gray-500" aria-hidden="true" />
         <span class="min-w-0 flex-1">
           <span class="block text-sm font-medium">Ajustes finos</span>
-          <span class="block text-xs text-gray-500 dark:text-gray-400">Cores, botões, fonte, nível e assinatura</span>
+          <span class="block text-xs text-gray-500 dark:text-gray-400">Cor do fundo, dos botões e do texto, fonte e mais</span>
         </span>
         <UIcon name="i-lucide-chevron-down" class="size-5 shrink-0 text-gray-500 transition-transform" :class="{ 'rotate-180': showFine }" aria-hidden="true" />
       </button>
 
       <div v-if="showFine" id="fine-tuning" class="space-y-5 border-t border-gray-200 p-3.5 dark:border-gray-700">
+      <div ref="fineColors" tabindex="-1" class="outline-none">
+        <FineBackground v-model="quickTheme" :template="template" />
+      </div>
+
       <!-- Botões -->
-      <div>
+      <div class="border-t border-gray-100 pt-4 dark:border-gray-800">
         <p class="mb-2 text-sm font-medium">Estilo do botão</p>
         <div class="flex flex-wrap gap-2">
           <UButton

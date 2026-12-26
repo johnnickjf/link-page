@@ -701,7 +701,7 @@ body {
   container-type: inline-size;
   position: relative;
   max-width: 33rem;
-  margin: 0 auto -3.25rem;
+  margin: 0 auto -1.5rem;
 }
 .lp-root[data-avatar='cover'] > .lp-cover {
   margin-inline: max(-1.25rem, (100% - 33rem) / 2);
@@ -713,14 +713,14 @@ body {
   max-height: 28rem;
   object-fit: cover;
   object-position: 50% 22%;
-  -webkit-mask-image: linear-gradient(180deg, #000 48%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.12) 86%, transparent 97%);
-  mask-image: linear-gradient(180deg, #000 48%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.12) 86%, transparent 97%);
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, rgb(0 0 0 / 0.6) 88%, rgb(0 0 0 / 0.15) 96%, transparent);
+  mask-image: linear-gradient(180deg, #000 78%, rgb(0 0 0 / 0.6) 88%, rgb(0 0 0 / 0.15) 96%, transparent);
 }
 /* Em tela larga a foto não chega às bordas: dissolve também dos lados. */
 @container (min-width: 32rem) {
   .lp-cover__img {
-    -webkit-mask-image: linear-gradient(180deg, #000 48%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.12) 86%, transparent 97%), linear-gradient(90deg, transparent, #000 18% 82%, transparent);
-    mask-image: linear-gradient(180deg, #000 48%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.12) 86%, transparent 97%), linear-gradient(90deg, transparent, #000 18% 82%, transparent);
+    -webkit-mask-image: linear-gradient(180deg, #000 78%, rgb(0 0 0 / 0.6) 88%, rgb(0 0 0 / 0.15) 96%, transparent), linear-gradient(90deg, transparent, #000 9% 91%, transparent);
+    mask-image: linear-gradient(180deg, #000 78%, rgb(0 0 0 / 0.6) 88%, rgb(0 0 0 / 0.15) 96%, transparent), linear-gradient(90deg, transparent, #000 9% 91%, transparent);
     -webkit-mask-composite: source-in;
     mask-composite: intersect;
   }

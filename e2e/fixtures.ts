@@ -68,7 +68,10 @@ export async function disableTracking(page: Page): Promise<void> {
 
 /** Marca o onboarding como visto (evita o modal cobrir o dashboard). */
 export async function skipOnboarding(page: Page): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem('ll_onboarding_done', '1'))
+  await page.addInitScript(() => {
+    // Só na página: um mapa ou player bloqueado no teste não deixa usar o localStorage.
+    if (window === window.top) localStorage.setItem('ll_onboarding_done', '1')
+  })
 }
 
 /** Espera imagens locais carregarem (avatar/imagem de bloco) antes do print. */
