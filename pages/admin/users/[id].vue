@@ -67,6 +67,8 @@ const customFeatures = reactive<CustomFeatures>({
   multi_tab: false,
   games_unlimited: false,
   gamer_header: false,
+  services_unlimited: false,
+  service_booking: false,
 })
 const savingPlan = ref(false)
 
@@ -86,6 +88,8 @@ function syncPlanForm(u: AdminUser): void {
     customFeatures.multi_tab = u.custom_features.multi_tab ?? false
     customFeatures.games_unlimited = u.custom_features.games_unlimited ?? false
     customFeatures.gamer_header = u.custom_features.gamer_header ?? false
+    customFeatures.services_unlimited = u.custom_features.services_unlimited ?? false
+    customFeatures.service_booking = u.custom_features.service_booking ?? false
   } else {
     customFeatures.max_pages = null
     customFeatures.max_blocks_per_page = null
@@ -98,6 +102,8 @@ function syncPlanForm(u: AdminUser): void {
     customFeatures.multi_tab = false
     customFeatures.games_unlimited = false
     customFeatures.gamer_header = false
+    customFeatures.services_unlimited = false
+    customFeatures.service_booking = false
   }
 }
 
@@ -273,6 +279,7 @@ function removeReferralCode(): void {
 
 // ---- Convite Premium ----
 const inviting = ref(false)
+const emailsCard = useTemplateRef<{ load: () => Promise<void> }>('emailsCard')
 async function sendInvite(): Promise<void> {
   inviting.value = true
   try {
@@ -282,6 +289,7 @@ async function sendInvite(): Promise<void> {
     toast.add({ title: 'Erro ao enviar convite', description: getApiErrorMessage(e), color: 'error' })
   } finally {
     inviting.value = false
+    emailsCard.value?.load()
   }
 }
 
@@ -562,6 +570,14 @@ async function confirmDelete(): Promise<void> {
                         <span class="text-sm">Cabeçalho gamer</span>
                         <USwitch v-model="customFeatures.gamer_header" aria-label="Cabeçalho gamer" />
                       </div>
+                      <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm">Mais serviços na página</span>
+                        <USwitch v-model="customFeatures.services_unlimited" aria-label="Mais serviços na página" />
+                      </div>
+                      <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm">Pedido de horário</span>
+                        <USwitch v-model="customFeatures.service_booking" aria-label="Pedido de horário" />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -821,6 +837,8 @@ async function confirmDelete(): Promise<void> {
             </div>
           </div>
         </UCard>
+
+        <UserEmailsCard ref="emailsCard" :user="user" />
 
         <!-- Zona de perigo -->
         <UCard>

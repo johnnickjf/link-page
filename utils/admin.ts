@@ -1,4 +1,4 @@
-import type { InviteArea, InviteGoal, InviteTarget, Plan, SupportStatus, SupportType } from '~/types/api'
+import type { AdminMilestone, AdminOfferStatus, EmailStatus, InviteArea, InviteGoal, InviteTarget, Plan, SupportStatus, SupportType } from '~/types/api'
 
 export const planLabel: Record<Plan, string> = {
   free: 'Free',
@@ -45,6 +45,76 @@ export function formatDate(iso?: string, monthFormat: 'short' | 'long' = 'short'
     month: monthFormat,
     year: 'numeric',
   })
+}
+
+export function formatDateTime(iso?: string | null): string {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+}
+
+// ---- E-mails (/admin/emails e detalhe da pessoa) ----
+export const emailKindLabel: Record<string, string> = {
+  milestone: 'Marco de visitas',
+  monthly_report: 'Resumo mensal',
+  premium_invite: 'Convite Premium',
+  invite: 'Convite do admin',
+  welcome: 'Boas-vindas',
+  email_verification: 'Confirmação de e-mail',
+  password_reset: 'Nova senha',
+  password_changed: 'Senha alterada',
+  billing: 'Assinatura',
+  support_reply: 'Resposta do suporte',
+  moderation: 'Moderação',
+}
+
+export const emailStatusLabel: Record<EmailStatus, string> = {
+  sent: 'Enviado',
+  failed: 'Falhou',
+  sending: 'Enviando',
+}
+
+export const emailStatusColor: Record<EmailStatus, 'success' | 'error' | 'neutral'> = {
+  sent: 'success',
+  failed: 'error',
+  sending: 'neutral',
+}
+
+// ---- Marcos de visitas (/admin/visitas) ----
+const milestoneSkipLabel: Record<string, string> = {
+  plano: 'Não é Free, não enviado',
+  marco_maior: 'Recebeu o marco maior',
+  nao_publicada: 'Página despublicada',
+  pagina_bloqueada: 'Página fora do ar',
+  conta_inativa: 'Conta suspensa',
+  email_nao_confirmado: 'E-mail não confirmado',
+  parou_de_receber: 'Parou de receber',
+}
+
+/** O que aconteceu com o e-mail de um marco, em poucas palavras. */
+export function milestoneLabel(m: AdminMilestone): string {
+  if (!m.reached) return 'Ainda não chegou'
+  if (m.status === 'sent') return `Enviado em ${formatDateTime(m.sent_at)}`
+  if (m.status === 'failed') return 'O envio falhou'
+  if (m.status === 'due') return 'Na fila de envio'
+  if (m.status === 'skipped') return milestoneSkipLabel[m.reason ?? ''] ?? 'Não enviado'
+  return 'Você decide'
+}
+
+// ---- Ofertas (/admin/ofertas) ----
+export const offerStatusLabel: Record<AdminOfferStatus, string> = {
+  shown: 'Vendo agora',
+  expired: 'Não resgatou',
+  redeemed: 'Resgatou, falta pagar',
+  lost: 'Resgatou e não pagou',
+  used: 'Assinou',
+}
+
+export const offerStatusColor: Record<AdminOfferStatus, 'neutral' | 'primary' | 'warning' | 'success'> = {
+  shown: 'primary',
+  expired: 'neutral',
+  redeemed: 'warning',
+  lost: 'neutral',
+  used: 'success',
 }
 
 // ---- Convites (/admin/convites) ----

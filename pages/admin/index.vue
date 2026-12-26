@@ -62,7 +62,7 @@ const stats = computed(() => {
       sub: `${n(d.clicks_30d)} cliques em links`,
       icon: 'i-lucide-chart-line',
       color: 'text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300',
-      to: null,
+      to: '/admin/visitas',
     },
     {
       label: 'Páginas',

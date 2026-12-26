@@ -24,6 +24,9 @@ const ADMIN_ROUTES = [
   '/admin/convites/enviados',
   '/admin/indicacoes',
   '/admin/denuncias',
+  '/admin/visitas',
+  '/admin/emails',
+  '/admin/ofertas',
 ]
 
 /** Elementos que saem da viewport na horizontal (exceto os recortados de propósito). */

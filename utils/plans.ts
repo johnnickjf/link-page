@@ -48,7 +48,7 @@ export const GAMER_HIGHLIGHTS = [
   'Fundos animados: chuva de código, grade neon e mais',
   'Cabeçalho com gamertag, conquistas e até 24 jogos',
   'Player da Twitch, do YouTube e widget do Discord',
-  'Sem o "Criado por LinkLand"',
+  'Sem o "Criado por LinkLand" e com resumo mensal por e-mail',
 ]
 
 /** O que o Premium soma ao Gamer. */
@@ -125,6 +125,7 @@ export const PLAN_COMPARISON: { title: string, rows: PlanComparisonRow[] }[] = [
     title: 'Alcance e suporte',
     rows: [
       { label: 'Nível, XP e contagem de visitas e cliques', free: true, gamer: true, premium: true },
+      { label: 'Resumo mensal de visitas e cliques por e-mail', free: false, gamer: true, premium: true },
       { label: 'SEO com título, descrição e prévia ao compartilhar', free: true, gamer: true, premium: true },
       { label: 'Novos recursos em primeira mão', free: false, gamer: false, premium: true },
       { label: 'Suporte prioritário', free: false, gamer: false, premium: true },

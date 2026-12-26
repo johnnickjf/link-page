@@ -98,6 +98,13 @@ useHead({ title: 'Política de Privacidade · LinkLand' })
             <td>Execução de contrato (art. 7º, V)</td>
           </tr>
           <tr>
+            <td>
+              Enviar e-mails sobre a sua página: aviso quando ela alcança uma marca de visitas, que pode sugerir
+              um plano, e resumo mensal de visitas e cliques. Todos têm um link para parar de receber
+            </td>
+            <td>Legítimo interesse (art. 7º, IX)</td>
+          </tr>
+          <tr>
             <td>Segurança, prevenção a fraudes e abuso</td>
             <td>Legítimo interesse (art. 7º, IX)</td>
           </tr>
@@ -147,7 +154,7 @@ useHead({ title: 'Política de Privacidade · LinkLand' })
           </tr>
           <tr>
             <td><strong>Resend</strong></td>
-            <td>Envio de e-mails transacionais</td>
+            <td>Envio de e-mails</td>
             <td>EUA</td>
           </tr>
           <tr>

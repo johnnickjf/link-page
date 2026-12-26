@@ -1,7 +1,13 @@
 import type {
   AdminDashboard,
+  AdminEmail,
+  AdminEmailLogItem,
+  AdminListParams,
+  AdminOffer,
   AdminPage,
+  AdminPageVisits,
   AdminReport,
+  AdminReportInfo,
   AdminSupportDetail,
   AdminSupportListItem,
   AdminSupportListParams,
@@ -26,6 +32,7 @@ import type {
   SetReferralCodePayload,
   UpdatePlanPayload,
   UserOrigin,
+  VisitMilestone,
 } from '~/types/api'
 
 /**
@@ -191,7 +198,54 @@ export function useAdminApi() {
     return request<Paginated<InviteSent>>('/system/invites/sent', { query: params })
   }
 
+  // ---- E-mails, visitas e ofertas ----
+  function getUserEmails(id: ID) {
+    return request<{ report: AdminReportInfo, items: AdminEmail[] }>(`/system/users/${id}/emails`)
+  }
+
+  function setMonthlyReport(id: ID, setting: boolean | null) {
+    return request<AdminReportInfo>(`/system/users/${id}/monthly-report`, {
+      method: 'PATCH',
+      body: { setting },
+    })
+  }
+
+  function sendMonthlyReport(id: ID, again: boolean) {
+    return request<MessageResponse>(`/system/users/${id}/monthly-report/send`, {
+      method: 'POST',
+      body: { again },
+    })
+  }
+
+  function sendMilestone(pageId: ID, views: VisitMilestone, again: boolean) {
+    return request<MessageResponse>(`/system/pages/${pageId}/milestones/${views}/send`, {
+      method: 'POST',
+      body: { again },
+    })
+  }
+
+  function listEmails(params: AdminListParams) {
+    return request<Paginated<AdminEmailLogItem>>('/system/emails', { query: params })
+  }
+
+  function listVisits(params: AdminListParams) {
+    return request<Paginated<AdminPageVisits> & { auto_enabled: boolean }>('/system/visits', { query: params })
+  }
+
+  function listOffers(params: AdminListParams) {
+    return request<Paginated<AdminOffer> & { seen: number, redeemed: number, used: number }>('/system/offers', {
+      query: params,
+    })
+  }
+
   return {
+    getUserEmails,
+    setMonthlyReport,
+    sendMonthlyReport,
+    sendMilestone,
+    listEmails,
+    listVisits,
+    listOffers,
     listInviteTemplates,
     createInviteTemplate,
     updateInviteTemplate,

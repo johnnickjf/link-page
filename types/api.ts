@@ -39,6 +39,8 @@ export interface CustomFeatures {
   multi_tab: boolean
   games_unlimited?: boolean
   gamer_header?: boolean
+  services_unlimited?: boolean
+  service_booking?: boolean
 }
 
 /** GET /user/me — inclui `plan`, `email_verified` e os limites (aninhados). */
@@ -116,7 +118,7 @@ export interface ChangePasswordResponse {
 
 export type BlockType =
   | 'link' | 'social' | 'whatsapp' | 'email' | 'text' | 'image' | 'map'
-  | 'gameid' | 'games' | 'badges' | 'embed'
+  | 'gameid' | 'games' | 'badges' | 'embed' | 'pix' | 'services'
 
 export type GamePlatform =
   | 'steam' | 'xbox' | 'psn' | 'nintendo' | 'riot' | 'epic' | 'battlenet'
@@ -128,6 +130,50 @@ export interface GameIdConfig {
   /** Sem URL, o visitante copia o ID. */
   url?: string
   label?: string
+}
+
+export type PixKind = 'random' | 'phone' | 'email' | 'document' | 'code'
+
+export interface PixConfig {
+  kind: PixKind
+  value: string
+  /** Quem recebe, como aparece para quem paga. */
+  name: string
+  /** Em centavos; ausente = quem paga escolhe. */
+  amount?: number
+  label?: string
+  /** "Copia e cola" pronto. Só o servidor preenche. */
+  code: string
+}
+
+export interface ServiceItem {
+  name: string
+  /** Em centavos; ausente = a combinar. */
+  price?: number
+  details?: string
+}
+
+export interface ServicesConfig {
+  title?: string
+  phone: string
+  items: ServiceItem[]
+  /** Pergunta dia e período antes de abrir o WhatsApp (Premium). */
+  booking?: boolean
+}
+
+/** Campos do editor: preços ficam como texto enquanto a pessoa digita. */
+export interface PixForm {
+  kind: PixKind
+  value: string
+  name: string
+  amount: string
+  label: string
+}
+export interface ServicesForm {
+  title: string
+  phone: string
+  items: { name: string, price: string, details: string }[]
+  booking: boolean
 }
 
 export interface GameItem {
@@ -214,6 +260,8 @@ export interface BlockConfigByType {
   games: GamesConfig
   badges: BadgesConfig
   embed: EmbedConfig
+  pix: PixConfig
+  services: ServicesConfig
 }
 
 /** Bloco completo (rotas autenticadas), união discriminada por `type`. */
@@ -609,6 +657,83 @@ export interface AdminUserListParams {
   q?: string
   has_referral?: boolean
 }
+
+// ---- E-mails, visitas e ofertas ----
+
+export type EmailStatus = 'sending' | 'sent' | 'failed'
+
+export interface AdminEmail {
+  id: ID
+  kind: string
+  subject: string
+  to_email: string
+  status: EmailStatus
+  attempts: number
+  manual: boolean
+  created_at: string
+}
+
+export interface AdminEmailLogItem extends AdminEmail {
+  user_id: ID
+  user_name: string
+}
+
+/** Resumo mensal de uma pessoa. `setting` null = automático pelo plano. */
+export interface AdminReportInfo {
+  setting: boolean | null
+  active: boolean
+  plan_includes: boolean
+  opted_out: boolean
+  month: string
+  already_sent_at: string | null
+}
+
+export type VisitMilestone = 100 | 500 | 1000
+
+export interface AdminMilestone {
+  views: VisitMilestone
+  reached: boolean
+  status: 'before_launch' | 'due' | 'sent' | 'failed' | 'skipped' | null
+  reason: string | null
+  sent_at: string | null
+}
+
+export interface AdminPageVisits {
+  page_id: ID
+  slug: string
+  title: string
+  is_published: boolean
+  blocked: boolean
+  user_id: ID
+  user_name: string
+  user_email: string
+  plan: Plan
+  views: number
+  clicks: number
+  views_30d: number
+  milestones: AdminMilestone[]
+  cannot_email: string | null
+}
+
+export type AdminOfferStatus = 'shown' | 'expired' | 'redeemed' | 'lost' | 'used'
+
+export interface AdminOffer {
+  id: ID
+  user_id: ID
+  user_name: string
+  user_email: string
+  number: number
+  status: AdminOfferStatus
+  code: string
+  percent_off: number
+  started_at: string
+  redeemed_at: string | null
+  used_at: string | null
+  used_plan: Plan | null
+}
+
+/** Filtros comuns das listas do admin; cada tela manda só os que usa. */
+export type AdminListParams = Record<string, string | number | boolean | undefined>
 
 /** PATCH /system/users/{id}/plan — custom exige custom_features. */
 export interface UpdatePlanPayload {

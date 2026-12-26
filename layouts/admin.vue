@@ -8,6 +8,9 @@ const route = useRoute()
 const nav = [
   { label: 'Dashboard', to: '/admin', icon: 'i-lucide-layout-dashboard' },
   { label: 'Usuários', to: '/admin/users', icon: 'i-lucide-users' },
+  { label: 'Visitas', to: '/admin/visitas', icon: 'i-lucide-chart-line' },
+  { label: 'E-mails', to: '/admin/emails', icon: 'i-lucide-mail' },
+  { label: 'Ofertas', to: '/admin/ofertas', icon: 'i-lucide-ticket-percent' },
   { label: 'Suporte', to: '/admin/support', icon: 'i-lucide-life-buoy' },
   { label: 'Convites', to: '/admin/convites', icon: 'i-lucide-mail-plus' },
   { label: 'Indicações', to: '/admin/indicacoes', icon: 'i-lucide-user-plus' },
