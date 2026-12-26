@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LookFilter } from '~/utils/looks'
-import type { Block, GamerProfile, ID, PageKind, PageProgress, PageTab, PublicBlock, Theme } from '~/types/api'
+import type { Block, GamerProfile, ID, PageKind, PageProgress, PageTab, PublicBlock } from '~/types/api'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -10,6 +10,7 @@ const toast = useToast()
 const auth = useAuthStore()
 const { copy } = useClipboard()
 const { request } = useApi()
+const { fetchMe } = useAuth()
 const { open: openPremiumUpsell } = usePremiumUpsell()
 const origin = useRequestURL().origin
 const pageId = computed(() => String(route.params.pageId))
@@ -50,12 +51,12 @@ const previewMeta = computed(() =>
     ? profileMeta.value
     : null,
 )
-const template = ref('minimal')
-const previousTemplate = ref('minimal')
+// Visual (tema + aparência): rascunho até salvar, com Desfazer e cópia neste aparelho.
+const lookDraft = useLookDraft(pageId)
+const { template, theme } = lookDraft
 const slug = ref('')
 const published = ref(false)
 const blocked = ref<{ reason?: string | null } | null>(null)
-const theme = ref<Theme>({})
 
 // `blocks` = pool mestre (todos os blocos da página). `activeBlocks` = conjunto
 // de trabalho da SEÇÃO ativa (mesmos objetos, filtrados) — é o que a BlockList
@@ -96,13 +97,11 @@ async function onSectionsChanged(): Promise<void> {
 const savedTitle = ref('')
 const savedBio = ref('')
 const savedAvatarUrl = ref('')
-const savedTheme = ref<Theme>({})
 
 function syncSnapshot(): void {
   savedTitle.value = title.value
   savedBio.value = bio.value
   savedAvatarUrl.value = avatarUrl.value
-  savedTheme.value = JSON.parse(JSON.stringify(theme.value))
 }
 
 const headerDirty = computed(
@@ -111,16 +110,13 @@ const headerDirty = computed(
     bio.value !== savedBio.value ||
     avatarUrl.value !== savedAvatarUrl.value,
 )
-const themeDirty = computed(
-  () => JSON.stringify(theme.value) !== JSON.stringify(savedTheme.value),
-)
-const isDirty = computed(() => headerDirty.value || themeDirty.value)
+const isDirty = computed(() => headerDirty.value || lookDraft.dirty.value)
 
 function revert(): void {
   title.value = savedTitle.value
   bio.value = savedBio.value
   avatarUrl.value = savedAvatarUrl.value
-  theme.value = JSON.parse(JSON.stringify(savedTheme.value))
+  lookDraft.revert()
 }
 
 const loading = ref(true)
@@ -147,12 +143,9 @@ async function load(): Promise<void> {
     title.value = page.title
     bio.value = page.bio ?? ''
     avatarUrl.value = page.avatar_url ?? ''
-    template.value = page.template || 'minimal'
-    previousTemplate.value = template.value
     slug.value = page.slug
     published.value = page.is_published
     blocked.value = page.blocked_at ? { reason: page.blocked_reason } : null
-    theme.value = { ...(page.theme ?? {}) }
     kind.value = page.kind ?? 'standard'
     profileMeta.value = { ...(page.profile_meta ?? {}) }
     blocks.value = [...blks]
@@ -160,13 +153,71 @@ async function load(): Promise<void> {
     activeTabId.value = tabs.value[0]?.id ?? null
     refreshActiveBlocks()
     syncSnapshot()
+    draftState.value = lookDraft.load({ template: page.template || 'minimal', theme: page.theme ?? {} })
   } catch (e) {
     error.value = getApiErrorMessage(e)
   } finally {
     loading.value = false
   }
 }
-onMounted(load)
+const draftState = ref<ReturnType<typeof lookDraft.load>>('none')
+onMounted(async () => {
+  const payment = route.query.payment as string | undefined
+  await load()
+  if (error.value) return
+  if (payment) {
+    editorTab.value = 'look'
+    await navigateTo({ path: route.path }, { replace: true })
+    await afterPayment(payment)
+  } else if (draftState.value !== 'none') {
+    toast.add({
+      title: 'Recuperamos o visual que você estava montando',
+      description: 'Ele ainda não foi salvo. Toque em Salvar para publicar ou em Reverter para descartar.',
+      color: 'info',
+      duration: 8000,
+    })
+  }
+})
+
+/** Volta do pagamento: espera o plano ser ativado e salva o visual que ficou guardado. */
+async function afterPayment(payment: string): Promise<void> {
+  if (payment !== 'success') {
+    toast.add({
+      title: 'Nada foi cobrado',
+      description: lookDraft.dirty.value ? 'O visual que você montou continua aqui, sem salvar.' : 'Volte quando quiser assinar.',
+      color: 'neutral',
+      duration: 8000,
+    })
+    return
+  }
+  // O aviso da Stripe costuma chegar em segundos, mas pode vir depois da pessoa.
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    await fetchMe().catch(() => {})
+    if (auth.isPremium && !paid.value.length) break
+    await new Promise((r) => setTimeout(r, 1500))
+  }
+  if (!auth.isPremium || paid.value.length) {
+    toast.add({
+      title: 'Pagamento recebido',
+      description: 'Seu plano está sendo ativado. O visual está guardado aqui: tente salvar de novo em um minuto.',
+      color: 'info',
+      duration: 12000,
+    })
+    return
+  }
+  const plan = auth.user?.plan === 'gamer' ? 'Gamer' : 'Premium'
+  lookFilter.value = lookForPlan(auth.user?.plan, auth.isSuperadmin)
+  if (draftState.value === 'save' && lookDraft.dirty.value) {
+    try {
+      await _persistLook()
+      toast.add({ title: `Seu plano ${plan} está ativo e o visual foi salvo!`, color: 'success', duration: 8000 })
+      return
+    } catch {
+      // Continua como rascunho: a barra de salvar segue na tela.
+    }
+  }
+  toast.add({ title: `Seu plano ${plan} está ativo!`, color: 'success', duration: 8000 })
+}
 
 // Preview mostra a SEÇÃO ativa (opção A: tudo troca por seção).
 const previewBlocks = computed<PublicBlock[]>(() =>
@@ -202,7 +253,7 @@ async function saveHeader(): Promise<void> {
   }
 }
 
-// ---- Template (auto-save ao escolher) ----
+// ---- Perfil gamer ----
 async function saveKind(): Promise<void> {
   try {
     await store.updatePage(pageId.value, { kind: kind.value })
@@ -224,37 +275,37 @@ async function saveProfile(): Promise<void> {
   }
 }
 
-async function saveTemplate(id: string): Promise<void> {
-  try {
-    await store.updatePage(pageId.value, { template: id })
-    previousTemplate.value = id
-    toast.add({ title: 'Template alterado', color: 'success' })
-  } catch (e) {
-    // Reverte só o template (não recarrega a página inteira) — do contrário,
-    // edições não salvas no cabeçalho/aparência seriam perdidas silenciosamente.
-    template.value = previousTemplate.value
-    toast.add({
-      title: 'Erro ao trocar template',
-      description: getApiErrorMessage(e),
-      color: 'error',
-    })
-  }
+// ---- Visual: tema + aparência ----
+/** O que foi escolhido e o plano não inclui. O aviso só aparece ao salvar. */
+const paid = computed(() => paidItems(lookDraft.look.value, lookDraft.saved.value, auth.hasFeature, store.templates))
+const planModal = ref(false)
+
+async function _persistLook(): Promise<void> {
+  await store.updatePage(pageId.value, {
+    ...(lookDraft.templateDirty.value && { template: template.value }),
+    ...(lookDraft.themeDirty.value && { theme: theme.value }),
+  })
+  lookDraft.markSaved()
 }
 
-// ---- Aparência (theme) ----
-async function _persistAppearance(): Promise<void> {
-  await store.updatePage(pageId.value, { theme: theme.value })
-  savedTheme.value = JSON.parse(JSON.stringify(theme.value))
+/** Salva o visual ou, se houver item de outro plano, abre o aviso. */
+async function saveLook(): Promise<boolean> {
+  if (!lookDraft.dirty.value) return true
+  if (paid.value.length) {
+    planModal.value = true
+    return false
+  }
+  await _persistLook()
+  return true
 }
 
 async function saveAppearance(): Promise<void> {
   savingAppearance.value = true
   try {
-    await _persistAppearance()
-    toast.add({ title: 'Aparência salva', color: 'success' })
+    if (await saveLook()) toast.add({ title: 'Visual salvo', color: 'success' })
   } catch (e) {
     toast.add({
-      title: 'Erro ao salvar aparência',
+      title: 'Erro ao salvar o visual',
       description: getApiErrorMessage(e),
       color: 'error',
     })
@@ -263,14 +314,21 @@ async function saveAppearance(): Promise<void> {
   }
 }
 
+/** "Salvar sem os itens pagos": o resto do que a pessoa fez não se perde. */
+async function saveWithoutPaid(): Promise<void> {
+  lookDraft.step()
+  lookDraft.set(withoutPaid(lookDraft.look.value, lookDraft.saved.value, paid.value, auth.hasFeature))
+  await saveAppearance()
+  planModal.value = false
+}
+
 // ---- Salvar tudo (barra flutuante) ----
 async function saveAll(): Promise<void> {
   if (!isDirty.value || savingAll.value) return
   savingAll.value = true
   try {
     if (headerDirty.value) await _persistHeader()
-    if (themeDirty.value) await _persistAppearance()
-    toast.add({ title: 'Tudo salvo', color: 'success' })
+    if (await saveLook()) toast.add({ title: 'Tudo salvo', color: 'success' })
   } catch (e) {
     toast.add({
       title: 'Erro ao salvar',
@@ -415,7 +473,6 @@ async function confirmDeleteBlock(): Promise<void> {
 }
 
 const mobileTab = ref<'edit' | 'preview'>('edit')
-const appearance = useTemplateRef<{ undo: () => void; canUndo: boolean }>('appearance')
 // Tela deitada ou muito baixa não tem espaço para a prévia fixa.
 const roomForMini = useMediaQuery('(max-width: 1023px) and (min-height: 600px)')
 const miniPreview = computed(
@@ -680,7 +737,7 @@ async function copyPublicUrl(): Promise<void> {
               <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-smartphone" block @click="mobileTab = 'preview'">
                 Ver tudo
               </UButton>
-              <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-undo-2" block :disabled="!appearance?.canUndo" @click="appearance?.undo()">
+              <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-undo-2" block :disabled="!lookDraft.history.value.length" @click="lookDraft.undo()">
                 Desfazer
               </UButton>
             </div>
@@ -688,16 +745,18 @@ async function copyPublicUrl(): Promise<void> {
 
           <LookFilterBar v-model="lookFilter" />
 
-          <TemplatePicker v-model="template" v-model:filter="lookFilter" :page-kind="kind" @change="saveTemplate" />
+          <TemplatePicker v-model="template" v-model:filter="lookFilter" :page-kind="kind" @step="lookDraft.step()" />
 
           <AppearanceForm
-            ref="appearance"
             v-model="theme"
             v-model:filter="lookFilter"
             :template="template"
             :avatar-url="avatarUrl"
             :saving="savingAppearance"
+            :can-undo="lookDraft.history.value.length > 0"
             @save="saveAppearance"
+            @step="lookDraft.step()"
+            @undo="lookDraft.undo()"
           />
 
           </div>
@@ -815,6 +874,15 @@ async function copyPublicUrl(): Promise<void> {
         </div>
       </div>
     </Transition>
+
+    <PlanSaveModal
+      v-model:open="planModal"
+      :items="paid"
+      :page-id="pageId"
+      :saving="savingAppearance"
+      @checkout="lookDraft.keepForCheckout()"
+      @save-without="saveWithoutPaid"
+    />
 
     <!-- Modal criar/editar bloco -->
     <BlockEditorModal

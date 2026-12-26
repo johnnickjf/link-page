@@ -11,7 +11,6 @@ const props = defineProps<{ template: string }>()
 
 const auth = useAuthStore()
 const { uploadImage } = useImageUpload()
-const { open: openPremiumUpsell } = usePremiumUpsell()
 const canCustom = computed(() => auth.canUseFeature('custom_background'))
 
 const shown = computed(() => BACKGROUND_PRESETS.filter((b) => matchesLook(b, filter.value)))
@@ -45,17 +44,9 @@ function isLocked(b: BackgroundPreset): boolean {
   return b.plan !== 'free' && !auth.hasFeature(`background:${b.id}`)
 }
 function choose(b: BackgroundPreset): void {
-  if (isLocked(b)) {
-    openPremiumUpsell(b.plan === 'gamer' ? 'gamer' : 'premium')
-    return
-  }
   theme.value = applyBackground(theme.value, b)
 }
 function chooseCustom(type: (typeof CUSTOM_TYPES)[number]['value']): void {
-  if (!canCustom.value) {
-    openPremiumUpsell()
-    return
-  }
   if (theme.value.background_type === type) return
   theme.value = { ...applyBackground(theme.value, null), background_type: type }
 }
@@ -124,7 +115,6 @@ const isActive = (b: BackgroundPreset) =>
           v-for="t in CUSTOM_TYPES"
           :key="t.value"
           size="sm"
-          :icon="canCustom ? undefined : 'i-lucide-lock'"
           :variant="theme.background_type === t.value ? 'solid' : 'subtle'"
           :color="theme.background_type === t.value ? 'primary' : 'neutral'"
           @click="chooseCustom(t.value)"
@@ -133,7 +123,7 @@ const isActive = (b: BackgroundPreset) =>
         </UButton>
       </div>
 
-      <div v-if="canCustom" class="mt-3">
+      <div v-if="isCustom" class="mt-3">
         <ColorField v-if="theme.background_type === 'color'" v-model="theme.background_value" label="Cor de fundo" />
 
         <div v-else-if="theme.background_type === 'gradient'" class="space-y-3">

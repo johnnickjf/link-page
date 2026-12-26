@@ -124,23 +124,6 @@ test('landing: páginas de exemplo não entram no HTML indexado', async ({ reque
   expect((html.match(/<h1/g) ?? []).length).toBe(1)
 })
 
-test('free: template premium bloqueado abre upsell e não troca', async ({ page }) => {
-  await skipOnboarding(page)
-  await login(page, 'free@example.com')
-  await expect(page).toHaveURL(/\/dashboard$/)
-  await page.getByRole('link', { name: /Editar/ }).first().click()
-  await page.getByRole('tab', { name: 'Visual' }).click()
-  const neon = page.getByRole('radio', { name: /Neon/ })
-  await expect(neon).toBeVisible()
-  await expect(neon).toHaveAttribute('aria-checked', 'false')
-  await neon.click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(neon).toHaveAttribute('aria-checked', 'false')
-  await expect(page.getByRole('radio', { name: /Minimal/ })).toHaveAttribute('aria-checked', 'true')
-})
-
 test('free: limite de 1 página é respeitado na API', async ({ page }) => {
   const res = await page.request.post(`${API}/auth/token`, {
     form: { username: 'free@example.com', password: PASSWORD },
@@ -195,18 +178,22 @@ test('gamer: temas gamer liberados no painel e no editor', async ({ page, consol
     (r) => /\/page\/[^/]+$/.test(r.url()) && r.request().method() === 'PUT',
   )
   await esports.click()
+  await page.getByRole('button', { name: 'Salvar aparência' }).click()
   expect((await saved).status()).toBe(200)
   await expect(esports).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  // Tema do Premium continua bloqueado.
+  // Tema do Premium continua com o selo.
+  await page.locator('[data-look="premium"]').click()
   await expect(page.getByRole('radio', { name: /Neon/ })).toContainText('Premium')
 
   // Volta ao template original (testes independentes da ordem).
   const back = page.waitForResponse(
     (r) => /\/page\/[^/]+$/.test(r.url()) && r.request().method() === 'PUT',
   )
+  await page.locator('[data-look="gamer"]').click()
   await page.getByRole('radio', { name: /HUD/ }).click()
+  await page.getByRole('button', { name: 'Salvar aparência' }).click()
   await back
   expect(consoleErrors).toEqual([])
 })

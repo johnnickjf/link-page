@@ -19,16 +19,8 @@ function thumb(kit: Kit): string {
   return backgroundThumb(kit.background, preset?.base ?? '#fff')
 }
 const auth = useAuthStore()
-const { open: openPremiumUpsell } = usePremiumUpsell()
 const plan = (kit: Kit) => kitLook(kit).plan
 const isLocked = (kit: Kit) => plan(kit) !== 'free' && !auth.hasFeature(`background:${kit.background}`)
-function choose(kit: Kit): void {
-  if (isLocked(kit)) {
-    openPremiumUpsell(plan(kit) === 'gamer' ? 'gamer' : 'premium')
-    return
-  }
-  theme.value = applyKit(theme.value, kit)
-}
 const RADIUS = { pill: '9999px', rounded: '5px', square: '2px' }
 </script>
 
@@ -60,7 +52,7 @@ const RADIUS = { pill: '9999px', rounded: '5px', square: '2px' }
         :aria-checked="active === kit.id"
         class="look-option group"
         :data-kit="kit.id"
-        @click="choose(kit)"
+        @click="theme = applyKit(theme, kit)"
       >
         <span class="look-circle" :class="{ 'look-circle--on': active === kit.id }">
           <span class="flex size-full flex-col items-center justify-center gap-1 rounded-full" :style="{ background: thumb(kit) }">

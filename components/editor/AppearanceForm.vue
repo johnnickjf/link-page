@@ -5,35 +5,22 @@ import type { LookFilter } from '~/utils/looks'
 // v-model = objeto theme (alimenta o preview ao vivo); "Salvar" persiste via PUT.
 const theme = defineModel<Theme>({ required: true })
 const filter = defineModel<LookFilter>('filter', { required: true })
-defineProps<{ saving?: boolean; template: string; avatarUrl?: string }>()
-const emit = defineEmits<{ save: [] }>()
+defineProps<{ saving?: boolean; template: string; avatarUrl?: string; canUndo?: boolean }>()
+/** `step`: um toque vai mudar o visual agora (para o Desfazer). */
+const emit = defineEmits<{ save: [], step: [], undo: [] }>()
 
 const auth = useAuthStore()
-const { open: openPremiumUpsell } = usePremiumUpsell()
 const canFont = computed(() => auth.canUseFeature('custom_font'))
 const canHideBranding = computed(() => auth.canUseFeature('hide_branding'))
-/**
- * Desfazer do último toque em combinação, fundo ou formato da foto. Guarda só o que veio
- * antes de cada toque, então volta passo a passo sem mexer no que já foi salvo.
- */
-const history = ref<string[]>([])
+/** Combinação, fundo e formato da foto: um toque muda tudo, e o Desfazer volta. */
 const quickTheme = computed({
   get: () => theme.value,
   set: (next: Theme) => {
-    const before = JSON.stringify(theme.value)
-    if (before === JSON.stringify(next)) return
-    history.value = [...history.value.slice(-19), before]
+    if (JSON.stringify(theme.value) === JSON.stringify(next)) return
+    emit('step')
     theme.value = next
   },
 })
-function undo(): void {
-  const before = history.value.at(-1)
-  if (!before) return
-  history.value = history.value.slice(0, -1)
-  theme.value = JSON.parse(before)
-}
-
-defineExpose({ undo, canUndo: computed(() => history.value.length > 0) })
 
 // As fontes de exemplo (10 famílias) só são baixadas quando a pessoa abre os ajustes.
 const showFine = ref(false)
@@ -44,6 +31,11 @@ const showLevel = computed({
     theme.value.show_level = value
   },
 })
+
+function setBranding(hidden: boolean): void {
+  const { hide_branding: _old, ...rest } = theme.value
+  theme.value = hidden ? { ...rest, hide_branding: true } : rest
+}
 
 const buttonStyles = [
   { value: 'rounded', label: 'Arredondado' },
@@ -62,9 +54,9 @@ const textAligns = [
   { value: 'right', label: 'Direita', icon: 'i-lucide-align-right' },
 ] as const
 
-// Pré-carrega as fontes apenas quando o usuário tem acesso (premium)
+// Amostras das fontes: só quando a pessoa abre os ajustes finos.
 useHead(computed(() => ({
-  link: canFont.value && showFine.value
+  link: showFine.value
     ? [
         {
           rel: 'stylesheet',
@@ -95,13 +87,13 @@ const FONTS = [
         <UIcon name="i-lucide-palette" class="size-4 text-gray-500" />
         <h2 class="font-display font-semibold">Aparência</h2>
         <UButton
-          v-if="history.length"
+          v-if="canUndo"
           size="xs"
           variant="subtle"
           color="neutral"
           icon="i-lucide-undo-2"
           class="ml-auto"
-          @click="undo"
+          @click="emit('undo')"
         >
           Desfazer
         </UButton>
@@ -190,41 +182,32 @@ const FONTS = [
         </div>
       </div>
 
-      <!-- Fonte (premium) -->
-      <div
-        class="border-t border-gray-100 pt-4 dark:border-gray-800"
-        :class="!canFont ? 'cursor-pointer' : ''"
-        @click="!canFont && openPremiumUpsell()"
-      >
+      <!-- Fonte (premium: dá para experimentar, o aviso vem ao salvar) -->
+      <div class="border-t border-gray-100 pt-4 dark:border-gray-800">
         <div class="mb-2 flex items-center gap-2">
           <p class="text-sm font-medium">Fonte</p>
           <UBadge v-if="!canFont" color="primary" variant="subtle" size="sm">Premium</UBadge>
         </div>
-        <template v-if="canFont">
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              v-for="f in FONTS"
-              :key="f.value"
-              type="button"
-              class="flex flex-col rounded-lg border px-3 py-2.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-              :class="
-                theme.font === f.value
-                  ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-500/30 dark:bg-primary-950/30'
-                  : 'border-gray-200 hover:border-gray-300 dark:border-gray-700'
-              "
-              :style="{ fontFamily: `'${f.value}', sans-serif` }"
-              @click="theme.font = theme.font === f.value ? undefined : f.value"
-            >
-              <span class="text-sm font-medium leading-tight">{{ f.label }}</span>
-              <span class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ f.hint }}</span>
-            </button>
-          </div>
-          <p v-if="theme.font" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            Ativa: <strong>{{ theme.font }}</strong>. Clique novamente para remover.
-          </p>
-        </template>
-        <p v-else class="text-xs text-gray-500 dark:text-gray-400">
-          Escolha entre 10 fontes do Google Fonts no plano Premium.
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            v-for="f in FONTS"
+            :key="f.value"
+            type="button"
+            class="flex flex-col rounded-lg border px-3 py-2.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            :class="
+              theme.font === f.value
+                ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-500/30 dark:bg-primary-950/30'
+                : 'border-gray-200 hover:border-gray-300 dark:border-gray-700'
+            "
+            :style="{ fontFamily: `'${f.value}', sans-serif` }"
+            @click="theme.font = theme.font === f.value ? undefined : f.value"
+          >
+            <span class="text-sm font-medium leading-tight">{{ f.label }}</span>
+            <span class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ f.hint }}</span>
+          </button>
+        </div>
+        <p v-if="theme.font" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+          Ativa: <strong>{{ theme.font }}</strong>. Clique novamente para remover.
         </p>
       </div>
 
@@ -242,14 +225,12 @@ const FONTS = [
       <!-- Branding (premium) -->
       <div
         class="flex items-center justify-between gap-3 border-t border-gray-100 pt-4 dark:border-gray-800"
-        :class="!canHideBranding ? 'cursor-pointer' : ''"
-        @click="!canHideBranding && openPremiumUpsell()"
       >
         <div>
           <p class="flex items-center gap-2 font-medium">
             Ocultar "feito com LinkLand"
             <UBadge v-if="!canHideBranding" color="primary" variant="subtle" size="sm">
-              Premium
+              Gamer
             </UBadge>
           </p>
           <p class="text-xs text-gray-500 dark:text-gray-400">
@@ -257,8 +238,9 @@ const FONTS = [
           </p>
         </div>
         <USwitch
-          :model-value="canHideBranding && !!theme.hide_branding"
-          @update:model-value="(v: boolean) => { if (canHideBranding) theme.hide_branding = v }"
+          :model-value="!!theme.hide_branding"
+          aria-label="Ocultar a assinatura do LinkLand"
+          @update:model-value="setBranding"
         />
       </div>
 

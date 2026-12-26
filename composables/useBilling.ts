@@ -6,13 +6,15 @@ export function useBilling() {
   async function checkout(
     interval: 'monthly' | 'yearly' = 'monthly',
     plan: 'premium' | 'gamer' = 'premium',
+    /** Página que está sendo editada: depois do pagamento a pessoa volta para ela. */
+    pageId?: string,
   ): Promise<void> {
     loading.value = true
     error.value = null
     try {
       const data = await request<{ url: string }>('/billing/checkout', {
         method: 'POST',
-        body: { interval, plan },
+        body: { interval, plan, ...(pageId && { page_id: pageId }) },
       })
       window.location.href = data.url
     } catch (e) {

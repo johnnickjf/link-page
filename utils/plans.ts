@@ -22,6 +22,11 @@ export const FIRST_MONTH_COUPON = 'DESCONTO'
 export const GAMER_PRICE_FIRST_MONTH = 0.99
 export const PREMIUM_PRICE_FIRST_MONTH = 1.99
 
+/** Primeiro mês com um cupom de `percent`% (o mesmo arredondamento da Stripe). */
+export function firstMonthPrice(monthly: number, percent: number): number {
+  return Math.round(monthly * (100 - percent)) / 100
+}
+
 export function brl(value: number): string {
   return value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }

@@ -221,25 +221,25 @@ test('gamer: cria conquista, stream e lista de jogos pelo editor', async ({ page
   expect(consoleErrors).toEqual([])
 })
 
-test('free: tema Arcade liberado, demais temas gamer pedem o plano Gamer', async ({ page }) => {
+test('free: tema Arcade liberado, demais temas gamer levam o selo do Gamer', async ({ page }) => {
   await openEditor(page, 'free@example.com')
   await page.getByRole('tab', { name: 'Visual' }).click()
-  const hud = page.getByRole('radio', { name: /HUD/ })
-  await expect(hud).toContainText('Gamer')
-  await hud.click()
-  await expect(page.getByText('O plano Gamer soma ao Free')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(hud).toHaveAttribute('aria-checked', 'false')
+  await page.locator('[data-look="gamer"]').click()
+  await expect(page.getByRole('radio', { name: /HUD/ })).toContainText('Gamer')
 
   const arcade = page.getByRole('radio', { name: /Arcade/ })
   await expect(arcade).not.toContainText('Gamer')
-  const saved = page.waitForResponse((r) => /\/page\/[^/]+$/.test(r.url()) && r.request().method() === 'PUT')
+  const put = () => page.waitForResponse((r) => /\/page\/[^/]+$/.test(r.url()) && r.request().method() === 'PUT')
+  const saved = put()
   await arcade.click()
+  await page.getByRole('button', { name: 'Salvar aparência' }).click()
   expect((await saved).status()).toBe(200)
   await expect(arcade).toHaveAttribute('aria-checked', 'true')
   // Volta ao original.
-  const back = page.waitForResponse((r) => /\/page\/[^/]+$/.test(r.url()) && r.request().method() === 'PUT')
+  await page.locator('[data-look="standard"]').click()
+  const back = put()
   await page.getByRole('radio', { name: /Minimal/ }).click()
+  await page.getByRole('button', { name: 'Salvar aparência' }).click()
   await back
 })
 
@@ -247,6 +247,7 @@ test('premium tem todos os temas, inclusive os gamer', async ({ page }) => {
   await openEditor(page, 'premium@example.com')
   await page.getByRole('tab', { name: 'Visual' }).click()
   await expect(page.getByRole('radio', { name: /Neon/ })).not.toContainText('Premium')
+  await page.getByRole('button', { name: 'Ver tudo junto' }).click()
   await expect(page.getByRole('radio', { name: /Esports/ })).not.toContainText('Gamer')
 })
 
@@ -270,15 +271,25 @@ test('gamer: bloco de Texto pede o Premium', async ({ page }) => {
   await expect(page.getByText('Também incluso no Premium')).toHaveCount(0)
 })
 
-test('gamer: tema Neon pede o Premium', async ({ page }) => {
+test('gamer: tema do Premium é uma troca de plano, sem oferta de cupom', async ({ page }) => {
+  const offers: string[] = []
+  page.on('request', (r) => {
+    if (/\/billing\/offer/.test(r.url())) offers.push(r.url())
+  })
   await openEditor(page, 'gamer@example.com')
   await page.getByRole('tab', { name: 'Visual' }).click()
+  await page.locator('[data-look="premium"]').click()
   const neon = page.getByRole('radio', { name: /Neon/ })
   await expect(neon).toContainText('Premium')
   await neon.click()
-  await expect(page.getByTestId('upsell-body')).toContainText('O Premium é o plano completo')
-  await page.keyboard.press('Escape')
-  await expect(neon).toHaveAttribute('aria-checked', 'false')
+  await expect(neon).toHaveAttribute('aria-checked', 'true')
+  await page.getByRole('button', { name: 'Salvar aparência' }).click()
+  const dialog = page.getByTestId('plan-save')
+  await expect(dialog).toContainText('R$19,90/mês')
+  await expect(dialog).toContainText('A diferença proporcional')
+  await page.getByTestId('plan-decline').click()
+  await expect(dialog).toHaveAttribute('data-step', 'keep')
+  expect(offers).toEqual([])
 })
 
 test('perfil gamer vê os temas gamer primeiro', async ({ page }) => {
@@ -287,7 +298,8 @@ test('perfil gamer vê os temas gamer primeiro', async ({ page }) => {
   const sw = form.getByRole('switch').first()
   if ((await sw.getAttribute('aria-checked')) !== 'true') await sw.click()
   await page.getByRole('tab', { name: 'Visual' }).click()
-  await expect(page.getByRole('radio').first()).toContainText('Arcade')
+  await page.getByRole('button', { name: 'Ver tudo junto' }).click()
+  await expect(page.getByRole('radiogroup', { name: 'Tema da página' }).getByRole('radio').first()).toContainText('Arcade')
 })
 
 test('premium: criar página já como perfil gamer', async ({ page }, testInfo) => {

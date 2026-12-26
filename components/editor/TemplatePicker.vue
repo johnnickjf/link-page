@@ -4,12 +4,12 @@ import type { LookFilter } from '~/utils/looks'
 
 const model = defineModel<string>({ required: true })
 const filter = defineModel<LookFilter>('filter', { required: true })
-const emit = defineEmits<{ change: [id: string] }>()
+/** `step`: vai mudar agora (para o Desfazer). */
+const emit = defineEmits<{ step: [] }>()
 const props = defineProps<{ pageKind?: PageKind }>()
 
 const auth = useAuthStore()
 const pagesStore = usePagesStore()
-const { open: openPremiumUpsell } = usePremiumUpsell()
 
 const templates = ref<Template[]>([])
 const loading = ref(true)
@@ -57,13 +57,10 @@ function isLocked(t: Template): boolean {
 }
 
 function select(t: Template): void {
-  if (isLocked(t)) {
-    openPremiumUpsell(t.plan === 'gamer' ? 'gamer' : 'premium')
-    return
-  }
+  // Tema de outro plano também pode ser experimentado: o aviso só vem ao salvar.
   if (t.id === model.value) return
+  emit('step')
   model.value = t.id
-  emit('change', t.id)
 }
 </script>
 
@@ -103,12 +100,9 @@ function select(t: Template): void {
         role="radio"
         :aria-checked="model === t.id"
         class="relative w-36 shrink-0 snap-start scroll-ml-4 rounded-lg border p-3 sm:w-auto text-left transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-        :class="[
-          model === t.id
-            ? 'border-primary-500 ring-2 ring-primary-500/30'
-            : 'border-gray-200 hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-sm dark:border-gray-700 dark:hover:border-gray-600',
-          isLocked(t) ? 'opacity-60' : '',
-        ]"
+        :class="model === t.id
+          ? 'border-primary-500 ring-2 ring-primary-500/30'
+          : 'border-gray-200 hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-sm dark:border-gray-700 dark:hover:border-gray-600'"
         @click="select(t)"
       >
         <div
@@ -138,11 +132,6 @@ function select(t: Template): void {
         >
           {{ t.description }}
         </p>
-        <UIcon
-          v-if="isLocked(t)"
-          name="i-lucide-lock"
-          class="absolute right-2 bottom-2 size-3.5 text-gray-400"
-        />
       </button>
     </div>
     <LookNext v-model="filter" />

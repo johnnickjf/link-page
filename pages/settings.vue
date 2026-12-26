@@ -36,7 +36,20 @@ const gamer = pricing(GAMER_PRICE_MONTHLY, GAMER_PRICE_YEARLY)
 // do 1º mês. Cupom só vale no mensal (o anual abre sem desconto e sem campo de
 // cupom). Só mostra para quem ainda não assina (a subida de plano não usa
 // cupom). Se o cupom não valer, o checkout abre com o campo de cupom livre.
-const showCoupon = computed(() => isFree.value && !!auth.user?.has_referral && interval.value === 'monthly')
+// Vale o mesmo para quem resgatou a oferta de primeiro mês no editor.
+const redeemed = ref<number | null>(null)
+onMounted(async () => {
+  if (!isFree.value) return
+  try {
+    const { offer } = await usePlanOffer().status()
+    if (offer?.redeemed) redeemed.value = offer.percent_off
+  } catch {
+    // Sem a resposta, a tela mostra o preço de sempre.
+  }
+})
+const showCoupon = computed(() =>
+  isFree.value && (!!auth.user?.has_referral || redeemed.value !== null) && interval.value === 'monthly',
+)
 
 const yearlyDiscountPct = Math.round(
   ((PREMIUM_PRICE_MONTHLY * 12 - PREMIUM_PRICE_YEARLY) / (PREMIUM_PRICE_MONTHLY * 12)) * 100,

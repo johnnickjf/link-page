@@ -251,21 +251,21 @@ test('Free: três toques deixam a página pronta, e dá para desfazer', async ({
   expect(consoleErrors).toEqual([])
 })
 
-test('Free: fundo animado abre os planos e não é aplicado', async ({ page }) => {
-  await openLook(page, 'free@example.com')
-  const option = page.locator('[data-background-option="chuva-codigo"]')
-  await option.click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(option).toHaveAttribute('aria-checked', 'false')
-})
-
-test('Gamer: usa os animados do pacote gamer; os do Premium pedem upgrade', async ({ page }) => {
+test('Gamer: usa os animados do pacote gamer sem aviso', async ({ page }) => {
   await openLook(page, 'gamer@example.com')
-  await page.locator('[data-background-option="grade-neon"]').click()
-  await expect(page.locator('[data-background-option="grade-neon"]')).toHaveAttribute('aria-checked', 'true')
-  await page.locator('[data-background-option="aurora-viva"]').click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  const option = page.locator('[data-background-option="grade-neon"]')
+  await expect(option).not.toContainText('Gamer')
+  const saved = () => page.waitForResponse((r) => /\/page\/[^/]+$/.test(r.url()) && r.request().method() === 'PUT')
+  const put = saved()
+  await option.click()
+  await page.getByRole('button', { name: 'Salvar aparência' }).click()
+  expect((await (await put).json()).theme).toMatchObject({ background_preset: 'grade-neon' })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // Volta ao original.
+  const back = saved()
+  await page.getByTestId('backgrounds').getByRole('radio', { name: 'Do tema' }).click()
+  await page.getByRole('button', { name: 'Salvar aparência' }).click()
+  await back
 })
 
 // ---- Primeira página ----
