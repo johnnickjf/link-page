@@ -407,13 +407,17 @@ async function confirmDelete(): Promise<void> {
               <UIcon name="i-lucide-copy" class="size-3.5 shrink-0" />
             </button>
           </div>
+          <UBadge v-if="page.blocked_at" color="error" variant="subtle">Fora do ar</UBadge>
           <UBadge
+            v-else
             :color="page.is_published ? 'success' : 'neutral'"
             variant="subtle"
           >
             {{ page.is_published ? 'Publicado' : 'Rascunho' }}
           </UBadge>
         </div>
+
+        <BlockedPageAlert v-if="page.blocked_at" :reason="page.blocked_reason" class="mt-3" />
 
         <div v-if="statsByPage[page.id]" class="mt-3" data-testid="page-level">
           <div class="flex items-baseline justify-between gap-2 text-xs text-gray-600 dark:text-gray-400">
@@ -453,7 +457,7 @@ async function confirmDelete(): Promise<void> {
             Editar
           </UButton>
           <UButton
-            v-if="page.is_published"
+            v-if="page.is_published && !page.blocked_at"
             :href="publicUrl(page.slug)"
             target="_blank"
             icon="i-lucide-external-link"

@@ -43,6 +43,11 @@
                     Privacidade
                   </NuxtLink>
                 </li>
+                <li>
+                  <NuxtLink to="/denunciar" class="transition hover:text-gray-900 dark:hover:text-gray-100">
+                    Denunciar uma página
+                  </NuxtLink>
+                </li>
               </ul>
             </nav>
           </div>

@@ -68,7 +68,7 @@ function select(t: Template): void {
     <template #header>
       <div class="flex items-center gap-2">
         <UIcon name="i-lucide-layout-template" class="size-4 text-gray-500" />
-        <h2 class="font-display font-semibold">Template</h2>
+        <h2 class="font-display font-semibold">Tema</h2>
       </div>
     </template>
 
@@ -90,14 +90,14 @@ function select(t: Template): void {
       </UButton>
     </div>
 
-    <div v-else role="radiogroup" aria-label="Template da página" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div v-else role="radiogroup" aria-label="Tema da página" class="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 py-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
       <button
         v-for="t in ordered"
         :key="t.id"
         type="button"
         role="radio"
         :aria-checked="model === t.id"
-        class="relative rounded-lg border p-3 text-left transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+        class="relative w-36 shrink-0 snap-start scroll-ml-4 rounded-lg border p-3 sm:w-auto text-left transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         :class="[
           model === t.id
             ? 'border-primary-500 ring-2 ring-primary-500/30'

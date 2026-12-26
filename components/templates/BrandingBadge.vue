@@ -20,7 +20,7 @@
       >
       <span class="font-semibold" aria-hidden="true">LinkLand</span>
     </div>
-    <span class="text-[11px]" style="color: var(--lp-accent)" aria-hidden="true">
+    <span class="text-[11px]" style="color: var(--lp-badge-accent, var(--lp-accent))" aria-hidden="true">
       Crie sua conta gratuitamente →
     </span>
   </a>

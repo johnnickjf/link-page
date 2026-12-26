@@ -30,10 +30,10 @@ const props = defineProps<{
             v-if="avatarUrl"
             :src="avatarUrl"
             :alt="title"
-            class="term-avatar object-cover"
+            class="term-avatar lp-avatar object-cover"
             fetchpriority="high"
           />
-          <div v-else class="term-avatar term-avatar--initials">{{ initials }}</div>
+          <div v-else class="term-avatar term-avatar--initials lp-avatar">{{ initials }}</div>
           <div class="min-w-0">
             <div class="flex items-baseline gap-2">
               <span class="term-prompt" aria-hidden="true">&gt;</span>

@@ -50,6 +50,7 @@ const template = ref('minimal')
 const previousTemplate = ref('minimal')
 const slug = ref('')
 const published = ref(false)
+const blocked = ref<{ reason?: string | null } | null>(null)
 const theme = ref<Theme>({})
 
 // `blocks` = pool mestre (todos os blocos da página). `activeBlocks` = conjunto
@@ -146,6 +147,7 @@ async function load(): Promise<void> {
     previousTemplate.value = template.value
     slug.value = page.slug
     published.value = page.is_published
+    blocked.value = page.blocked_at ? { reason: page.blocked_reason } : null
     theme.value = { ...(page.theme ?? {}) }
     kind.value = page.kind ?? 'standard'
     profileMeta.value = { ...(page.profile_meta ?? {}) }
@@ -409,6 +411,12 @@ async function confirmDeleteBlock(): Promise<void> {
 }
 
 const mobileTab = ref<'edit' | 'preview'>('edit')
+const appearance = useTemplateRef<{ undo: () => void; canUndo: boolean }>('appearance')
+// Tela deitada ou muito baixa não tem espaço para a prévia fixa.
+const roomForMini = useMediaQuery('(max-width: 1023px) and (min-height: 600px)')
+const miniPreview = computed(
+  () => roomForMini.value && editorTab.value === 'look' && mobileTab.value === 'edit',
+)
 
 // ---- QR Code (premium) ----
 const qrLoading = ref(false)
@@ -471,6 +479,8 @@ async function copyPublicUrl(): Promise<void> {
 
     <!-- Editor -->
     <template v-else>
+      <BlockedPageAlert v-if="blocked" :reason="blocked.reason" class="mb-4" />
+
       <!-- Barra superior -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <UButton
@@ -639,10 +649,46 @@ async function copyPublicUrl(): Promise<void> {
           </div>
 
           <div v-show="editorTab === 'look'" class="space-y-6">
+          <!-- No celular a prévia completa fica em outra aba: esta acompanha a tela para a
+               pessoa ver o resultado de cada toque na hora. -->
+          <div
+            v-if="miniPreview"
+            class="sticky top-16 z-30 -mx-1 flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-3 shadow-lg shadow-gray-900/10 dark:border-gray-700 dark:bg-gray-900"
+            data-testid="mini-preview"
+          >
+            <div class="h-[190px] w-[172px] shrink-0 overflow-hidden rounded-xl ring-1 ring-gray-900/10" aria-hidden="true" inert>
+              <div class="h-[432px] w-[391px] origin-top-left scale-[0.44] overflow-hidden">
+                <TemplateRenderer
+                  :template="template"
+                  :title="title || 'Sua página'"
+                  :bio="bio"
+                  :avatar-url="avatarUrl"
+                  :theme="theme"
+                  :blocks="previewBlocks"
+                  :profile-meta="previewMeta"
+                  :progress="progress"
+                  preview
+                />
+              </div>
+            </div>
+            <div class="min-w-0 flex-1 space-y-2">
+              <p class="text-sm font-medium">Como está ficando</p>
+              <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-smartphone" block @click="mobileTab = 'preview'">
+                Ver tudo
+              </UButton>
+              <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-undo-2" block :disabled="!appearance?.canUndo" @click="appearance?.undo()">
+                Desfazer
+              </UButton>
+            </div>
+          </div>
+
           <TemplatePicker v-model="template" :page-kind="kind" @change="saveTemplate" />
 
           <AppearanceForm
+            ref="appearance"
             v-model="theme"
+            :template="template"
+            :avatar-url="avatarUrl"
             :saving="savingAppearance"
             @save="saveAppearance"
           />

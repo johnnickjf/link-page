@@ -16,6 +16,9 @@ const props = defineProps<{
   preview?: boolean
   profileMeta?: GamerProfile | null
   progress?: PageProgress | null
+  /** Só na página publicada: liga os botões de compartilhar e convidar. */
+  pageSlug?: string
+  gamerPage?: boolean
 }>()
 
 const component = computed<Component>(
@@ -34,6 +37,9 @@ const component = computed<Component>(
     :preview="preview"
     :profile-meta="profileMeta"
     :progress="progress"
+    :template-id="template"
+    :page-slug="pageSlug"
+    :gamer-page="gamerPage"
   >
     <!-- Toggle de seções (opcional): repassado ao template, que o coloca
          logo após o cabeçalho. Sem seções, nada é passado = zero mudança. -->

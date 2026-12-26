@@ -469,6 +469,122 @@ body {
   background: var(--lp-accent, #4f46e5);
 }
 
+/* ---------------------------------------------------------------------------
+   Fundo pronto (theme.background_type 'preset'). Só vale com .lp-has-bg: página sem
+   fundo pronto não passa por aqui. O `isolate` deixa a camada do desenho atrás do
+   conteúdo sem mexer no z-index dos templates; a decoração própria do template (faixas,
+   grade, brilho) sai de cena para não brigar com o desenho escolhido.
+   --------------------------------------------------------------------------- */
+.lp-root.lp-has-bg.lp-has-bg {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.lp-root.lp-has-bg::before,
+.lp-root.lp-has-bg::after,
+.lp-has-bg .arcade-sun {
+  display: none;
+}
+.lp-root[data-tone='light'] h1 {
+  text-shadow: none !important;
+}
+
+/* Botão com cor própria: o hover de alguns templates trocava o fundo por um tom quase
+   transparente e o texto sumia. */
+@media (hover: hover) {
+  .lp-root[data-own-button][data-own-button] .lp-link.lp-link:hover {
+    background: var(--lp-link-bg);
+    color: var(--lp-link-fg);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Formato da foto (theme.avatar_shape). Sem escolha não há data-avatar e cada template
+   mantém o formato original. Os templates só marcam a foto com .lp-avatar e a moldura,
+   quando existe, com .lp-avatar-frame.
+   --------------------------------------------------------------------------- */
+.lp-root.lp-has-bg .lp-avatar--accent {
+  color: var(--lp-initials-fg, #fff);
+}
+.lp-root:is([data-avatar='circle'], [data-avatar='square']) .lp-avatar {
+  aspect-ratio: 1;
+  height: auto;
+  clip-path: none;
+  border-radius: var(--lp-avatar-radius);
+  overflow: hidden;
+}
+.lp-root:is([data-avatar='circle'], [data-avatar='square']) .lp-avatar-frame {
+  clip-path: none;
+  border-radius: calc(var(--lp-avatar-radius) + 5px);
+}
+.lp-root[data-avatar='circle'] {
+  --lp-avatar-radius: 9999px;
+}
+.lp-root[data-avatar='square'] {
+  --lp-avatar-radius: 1.1rem;
+}
+/* Nestes o canto vivo faz parte do desenho. */
+.lp-root[data-avatar='square']:is(.pixel-root, .hud-root, .esports-root, .term-root, .noir-root) {
+  --lp-avatar-radius: 0;
+}
+.lp-root[data-avatar='square']:is(.pixel-root, .hud-root, .esports-root, .term-root, .noir-root) .lp-avatar-frame {
+  border-radius: 0;
+}
+
+/* Capa: a foto ocupa o topo e se dissolve no fundo que a página tiver, porque o que
+   some é a própria foto (máscara), sem faixa de cor por cima. */
+.lp-root[data-avatar='cover'] {
+  position: relative;
+  padding-top: 0;
+}
+.lp-root[data-avatar='cover'] :is(.lp-avatar, .lp-avatar-frame, .lp-avatar-corners, .arcade-sun) {
+  display: none;
+}
+.lp-cover {
+  container-type: inline-size;
+  position: relative;
+  max-width: 33rem;
+  margin: 0 auto -3.25rem;
+}
+.lp-root[data-avatar='cover'] > .lp-cover {
+  margin-inline: max(-1.25rem, (100% - 33rem) / 2);
+}
+.lp-cover__img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 28rem;
+  object-fit: cover;
+  object-position: 50% 22%;
+  -webkit-mask-image: linear-gradient(180deg, #000 48%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.12) 86%, transparent 97%);
+  mask-image: linear-gradient(180deg, #000 48%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.12) 86%, transparent 97%);
+}
+/* Em tela larga a foto não chega às bordas: dissolve também dos lados. */
+@container (min-width: 32rem) {
+  .lp-cover__img {
+    -webkit-mask-image: linear-gradient(180deg, #000 48%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.12) 86%, transparent 97%), linear-gradient(90deg, transparent, #000 18% 82%, transparent);
+    mask-image: linear-gradient(180deg, #000 48%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.12) 86%, transparent 97%), linear-gradient(90deg, transparent, #000 18% 82%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+}
+.lp-cover__img--empty {
+  display: flex;
+  max-height: 17rem;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(150deg, var(--lp-accent), color-mix(in srgb, var(--lp-accent) 55%, #1a1033));
+  color: rgb(255 255 255 / 0.9);
+  font-family: var(--font-display);
+  font-size: 6.5rem;
+  font-weight: 700;
+}
+/* O título sobe para dentro do final já apagado da foto. */
+.lp-root[data-avatar='cover'] > .lp-animate {
+  position: relative;
+  z-index: 1;
+}
+
 /* Entrada suave da página pública: filhos do container entram em cascata.
    Roda uma vez no mount (barato); nada de animação infinita. */
 @keyframes lp-fade-up {
@@ -488,6 +604,63 @@ body {
   .lp-animate > * { animation: none; }
   .lp-link, .lp-social { transition: none; }
   .lp-link:active, .lp-social:active { transform: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   Editor: miniaturas de combinação, fundo e formato da foto.
+   --------------------------------------------------------------------------- */
+.look-option {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  cursor: pointer;
+  outline: none;
+}
+.look-circle,
+.look-tile {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgb(17 24 39 / 0.12);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.look-circle {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 9999px;
+}
+.look-tile {
+  width: 100%;
+  height: 4.5rem;
+  border-radius: 0.75rem;
+}
+.look-circle--on,
+.look-tile--on {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px var(--ui-primary);
+}
+.look-option:focus-visible :is(.look-circle, .look-tile) {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--color-brand-900);
+}
+@media (hover: hover) {
+  .look-option:hover :is(.look-circle, .look-tile) {
+    transform: translateY(-2px);
+  }
+}
+.look-label {
+  max-width: 100%;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+.look-option[aria-checked='true'] .look-label {
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-circle, .look-tile { transition: none; }
 }
 
 /* ---------------------------------------------------------------------------

@@ -124,6 +124,7 @@ useHead({
         <div class="mx-auto grid max-w-6xl items-center gap-12 px-5 py-14 sm:py-20 lg:grid-cols-[1.08fr_1fr] lg:gap-6">
           <div class="text-center lg:text-left">
             <p class="animate-rise text-sm font-medium tracking-wide text-white/90">Perfil Gamer da LinkLand</p>
+            <InviteBanner dark class="mx-auto mt-4 max-w-xl text-left lg:mx-0" />
             <h1
               id="hero-heading"
               class="animate-rise mt-4 font-headline text-[clamp(2.9rem,7.4vw,5.5rem)] font-extrabold leading-[0.98] tracking-[-0.03em] [animation-delay:80ms]"

@@ -84,6 +84,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
         <div class="flex gap-4">
           <NuxtLink to="/termos" class="hover:text-gray-600 dark:hover:text-gray-300">Termos de Uso</NuxtLink>
           <NuxtLink to="/privacidade" class="hover:text-gray-600 dark:hover:text-gray-300">Privacidade</NuxtLink>
+          <NuxtLink to="/denunciar" class="hover:text-gray-600 dark:hover:text-gray-300">Denunciar</NuxtLink>
         </div>
       </div>
     </footer>

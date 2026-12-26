@@ -10,6 +10,8 @@ const nav = [
   { label: 'Usuários', to: '/admin/users', icon: 'i-lucide-users' },
   { label: 'Suporte', to: '/admin/support', icon: 'i-lucide-life-buoy' },
   { label: 'Convites', to: '/admin/convites', icon: 'i-lucide-mail-plus' },
+  { label: 'Indicações', to: '/admin/indicacoes', icon: 'i-lucide-user-plus' },
+  { label: 'Denúncias', to: '/admin/denuncias', icon: 'i-lucide-flag' },
 ]
 
 function isActive(to: string): boolean {

@@ -67,6 +67,18 @@ export interface RegisterPayload {
   password: string
   name: string
   referral_code?: string
+  /** Página cujo botão "Convidar" trouxe a pessoa. */
+  invited_by?: string
+  /** Versão dos Termos mostrada no cadastro (utils/legal.ts). */
+  terms_version?: string
+}
+
+/** Convite de uma página pública. `coupon` null = não prometer desconto. */
+export interface PageInvite {
+  slug: string
+  title: string
+  coupon: string | null
+  discount: string
 }
 
 export interface VerifyEmailPayload {
@@ -304,7 +316,11 @@ export interface Theme {
   /** Cor do texto (título/bio) (hex). */
   text_color?: string
   /** Tipo de fundo da página. */
-  background_type?: 'color' | 'gradient' | 'image'
+  background_type?: 'color' | 'gradient' | 'image' | 'preset'
+  /** Fundo pronto (background_type 'preset'): id em utils/backgrounds.ts. */
+  background_preset?: string
+  /** Formato da foto. Ausente = o formato original do template. */
+  avatar_shape?: 'circle' | 'square' | 'cover'
   /** Cor (color) ou URL (image). */
   background_value?: string
   /** Gradiente. */
@@ -341,6 +357,9 @@ export interface Page {
   template: string
   theme?: Theme | null
   is_published: boolean
+  /** Página tirada do ar pela moderação; só vem para o dono. */
+  blocked_at?: string | null
+  blocked_reason?: string | null
   kind?: PageKind
   profile_meta?: GamerProfile | null
   created_at?: string
@@ -456,6 +475,8 @@ export interface AdminUser {
   email_verified: boolean
   referral_code: string | null
   custom_features: CustomFeatures | null
+  suspended_at?: string | null
+  suspension_reason?: string | null
   created_at?: string
   updated_at?: string
 }
@@ -467,7 +488,97 @@ export interface AdminPage {
   title: string
   template: string
   is_published: boolean
+  blocked_at?: string | null
+  blocked_reason?: string | null
   created_at: string
+}
+
+/** Medida de moderação: `reason` aparece para o dono e `notify` manda e-mail. */
+export interface ModerationPayload {
+  reason?: string
+  notify?: boolean
+}
+
+export type ReportStatus = 'open' | 'resolved' | 'dismissed'
+
+export interface ReportedPage {
+  id: ID
+  slug: string
+  title: string
+  is_published: boolean
+  blocked_at: string | null
+}
+
+export interface ReportedOwner {
+  id: ID
+  name: string
+  email: string
+  is_active: boolean
+}
+
+/** GET /system/reports — `page`/`owner` nulos = a página ou a conta já foi excluída. */
+export interface AdminReport {
+  id: ID
+  protocol: string
+  page_slug: string
+  reason: string
+  details: string | null
+  reporter_name: string | null
+  reporter_email: string | null
+  status: ReportStatus
+  resolution: string | null
+  resolved_at: string | null
+  created_at: string
+  page: ReportedPage | null
+  owner: ReportedOwner | null
+}
+
+/** GET /system/moderation/suspects — sinal de aposta para conferir na mão. */
+export interface AdminSuspect {
+  page: ReportedPage
+  owner: ReportedOwner
+  match: string
+  where: string
+}
+
+/** GET /system/signup-invites — cadastros por página que convidou. */
+export interface InviteRankItem {
+  page_slug: string | null
+  page_id: ID | null
+  inviter_id: ID | null
+  inviter_name: string | null
+  inviter_email: string | null
+  signups: number
+  subscribers: number
+  last_at: string
+}
+
+export interface InviteRanking extends Paginated<InviteRankItem> {
+  total_signups: number
+  total_subscribers: number
+}
+
+/** GET /system/users/{id}/origin — de onde veio o cadastro e quem ele trouxe. */
+export interface UserOrigin {
+  invited_by: {
+    page_slug: string | null
+    page_id: ID | null
+    inviter_id: ID | null
+    inviter_name: string | null
+    coupon: string | null
+    created_at: string
+  } | null
+  invited: {
+    id: ID
+    name: string
+    email: string
+    plan: Plan
+    page_slug: string | null
+    created_at: string
+  }[]
+  invited_total: number
+  terms_version: string | null
+  terms_accepted_at: string | null
 }
 
 export interface AdminDashboard {
@@ -481,6 +592,7 @@ export interface AdminDashboard {
   new_users_30d?: number
   views_30d?: number
   clicks_30d?: number
+  open_reports?: number
 }
 
 export interface Paginated<T> {

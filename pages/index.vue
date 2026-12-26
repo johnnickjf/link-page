@@ -289,6 +289,8 @@ useHead({
               Para empresas, criadores e profissionais
             </p>
 
+            <InviteBanner class="mt-4 max-w-xl" />
+
             <h1
               id="hero-heading"
               class="mt-4 font-headline text-[clamp(2rem,10.2vw,4rem)] font-extrabold leading-[1.06] tracking-[-0.03em] lg:text-[clamp(3rem,5.4vw,4rem)]"

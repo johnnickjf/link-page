@@ -120,6 +120,20 @@ const planDistribution = computed(() => {
     </div>
 
     <template v-else>
+      <NuxtLink
+        v-if="dashboard?.open_reports"
+        to="/admin/denuncias"
+        class="mt-6 flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 transition hover:border-amber-400 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        data-testid="open-reports"
+      >
+        <UIcon name="i-lucide-flag" class="size-4 shrink-0" />
+        <span>
+          <strong>{{ dashboard.open_reports }}</strong>
+          {{ dashboard.open_reports === 1 ? 'denúncia esperando análise' : 'denúncias esperando análise' }}
+        </span>
+        <UIcon name="i-lucide-chevron-right" class="ml-auto size-4" />
+      </NuxtLink>
+
       <!-- Stats cards -->
       <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <template v-if="loading">

@@ -24,12 +24,12 @@ const props = defineProps<{
           v-if="avatarUrl"
           :src="avatarUrl"
           :alt="title"
-          class="size-24 rounded-full object-cover shadow-sm ring-1 ring-stone-300"
+          class="lp-avatar size-24 rounded-full object-cover shadow-sm ring-1 ring-stone-300"
           fetchpriority="high"
         />
         <div
           v-else
-          class="flex size-24 items-center justify-center rounded-full text-3xl text-white shadow-sm"
+          class="lp-avatar lp-avatar--accent flex size-24 items-center justify-center rounded-full text-3xl text-white shadow-sm"
           :style="{ background: accent, fontFamily: 'Playfair Display, serif' }"
         >
           {{ initials }}

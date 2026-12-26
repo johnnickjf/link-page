@@ -89,6 +89,8 @@ useSeoMeta({
     :blocks="activeBlocks"
     :profile-meta="page.kind === 'gamer' ? page.profile_meta : null"
     :progress="page.progress"
+    :page-slug="page.slug"
+    :gamer-page="page.kind === 'gamer'"
     @click.capture="onTrackedClick"
   >
     <template v-if="hasTabs" #tabs>

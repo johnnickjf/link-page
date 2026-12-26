@@ -196,7 +196,7 @@ function goTo(p: number): void {
             <!-- Status -->
             <div class="flex gap-1.5">
               <UBadge :color="u.is_active ? 'success' : 'error'" variant="subtle" size="sm">
-                {{ u.is_active ? 'Ativo' : 'Inativo' }}
+                {{ u.is_active ? 'Ativo' : 'Suspenso' }}
               </UBadge>
               <UBadge
                 :color="u.email_verified ? 'success' : 'warning'"

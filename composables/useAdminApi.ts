@@ -1,25 +1,31 @@
 import type {
   AdminDashboard,
   AdminPage,
+  AdminReport,
   AdminSupportDetail,
   AdminSupportListItem,
   AdminSupportListParams,
+  AdminSuspect,
   AdminUser,
   AdminUserListParams,
   ID,
   InviteContent,
   InviteCoupon,
   InvitePreview,
+  InviteRanking,
   InviteSendPayload,
   InviteSent,
   InviteSentParams,
   InviteTemplate,
   InviteTemplatePayload,
   MessageResponse,
+  ModerationPayload,
   Paginated,
   ReplySupportPayload,
+  ReportStatus,
   SetReferralCodePayload,
   UpdatePlanPayload,
+  UserOrigin,
 } from '~/types/api'
 
 /**
@@ -48,10 +54,10 @@ export function useAdminApi() {
     })
   }
 
-  function updateStatus(id: ID, isActive: boolean) {
+  function updateStatus(id: ID, isActive: boolean, payload: ModerationPayload = {}) {
     return request<AdminUser>(`/system/users/${id}/status`, {
       method: 'PATCH',
-      body: { is_active: isActive },
+      body: { is_active: isActive, ...payload },
     })
   }
 
@@ -87,6 +93,35 @@ export function useAdminApi() {
     return request<MessageResponse>(`/system/users/${id}/invite-premium`, {
       method: 'POST',
     })
+  }
+
+  // ---- Moderação ----
+  function listReports(params: { status?: ReportStatus; page?: number; page_size?: number } = {}) {
+    return request<Paginated<AdminReport>>('/system/reports', { query: params })
+  }
+
+  function updateReport(id: ID, payload: { status: ReportStatus; resolution?: string }) {
+    return request<AdminReport>(`/system/reports/${id}`, { method: 'PATCH', body: payload })
+  }
+
+  function listSuspects() {
+    return request<AdminSuspect[]>('/system/moderation/suspects')
+  }
+
+  function blockPage(id: ID, blocked: boolean, payload: ModerationPayload = {}) {
+    return request<AdminPage>(`/system/pages/${id}/block`, {
+      method: 'PATCH',
+      body: { blocked, ...payload },
+    })
+  }
+
+  // ---- Convites entre usuários ----
+  function listSignupInvites(params: { page?: number; page_size?: number } = {}) {
+    return request<InviteRanking>('/system/signup-invites', { query: params })
+  }
+
+  function getUserOrigin(id: ID) {
+    return request<UserOrigin>(`/system/users/${id}/origin`)
   }
 
   // ---- Suporte ----
@@ -179,5 +214,11 @@ export function useAdminApi() {
     listSupportRequests,
     getSupportRequest,
     replySupportRequest,
+    listReports,
+    updateReport,
+    listSuspects,
+    blockPage,
+    listSignupInvites,
+    getUserOrigin,
   }
 }

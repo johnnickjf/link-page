@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
+import type { PageInvite, RegisterPayload } from '~/types/api'
 
 definePageMeta({ layout: false, colorMode: 'light' })
 useHead({ title: 'Criar conta · LinkLand' })
@@ -12,6 +13,7 @@ if (auth.isAuthenticated) {
 const { register } = useAuth()
 const toast = useToast()
 const { get: getReferralCode, clear: clearReferralCode } = useReferralCode()
+const { get: getPageInvite, clear: clearPageInvite } = usePageInvite()
 const loading = ref(false)
 const registered = ref(false)
 const registeredEmail = ref('')
@@ -25,6 +27,16 @@ const isGamerSignup = computed(() => useRoute().query.kind === 'gamer')
 const capturedReferralCode = getReferralCode()
 if (capturedReferralCode) state.referral_code = capturedReferralCode
 const showReferral = ref(Boolean(capturedReferralCode))
+
+// Convite de uma página: o cupom dele entra sozinho, mas nunca por cima de um código
+// específico que a pessoa já trouxe ou digitou (ex.: o de um influenciador).
+function onInviteLoaded(invite: PageInvite): void {
+  if (!invite.coupon) return
+  const current = state.referral_code.trim()
+  if (current && current !== FIRST_MONTH_COUPON) return
+  state.referral_code = invite.coupon
+  showReferral.value = true
+}
 
 // Salva sempre em maiúsculas (bate com os Promotion Codes do Stripe).
 const referralCode = computed({
@@ -53,12 +65,15 @@ function validate(s: typeof state): FormError[] {
 async function onSubmit(event: FormSubmitEvent<typeof state>): Promise<void> {
   loading.value = true
   try {
-    const payload = { ...event.data }
-    if (!payload.referral_code?.trim()) delete (payload as Record<string, unknown>).referral_code
+    const payload: RegisterPayload = { ...event.data, terms_version: TERMS_VERSION }
+    if (!payload.referral_code?.trim()) delete payload.referral_code
+    const invitedBy = getPageInvite()
+    if (invitedBy) payload.invited_by = invitedBy
     await register(payload)
     // Cupom já foi usado no cadastro — evita reaplicar num próximo cadastro
     // na mesma aba/computador.
     clearReferralCode()
+    clearPageInvite()
     // Não loga direto: o usuário precisa confirmar o e-mail antes.
     registeredEmail.value = event.data.email
     registered.value = true
@@ -79,6 +94,8 @@ async function onSubmit(event: FormSubmitEvent<typeof state>): Promise<void> {
     :title="registered ? 'Quase lá!' : 'Criar conta'"
     :subtitle="registered ? undefined : isGamerSignup ? 'Depois da confirmação, você já monta seu perfil gamer.' : 'Comece a montar sua página de links.'"
   >
+    <InviteBanner v-if="!registered" @loaded="onInviteLoaded" />
+
     <UAlert
       v-if="registered"
       icon="i-lucide-mail-check"

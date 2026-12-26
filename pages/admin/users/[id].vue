@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
-import type { AdminPage, AdminUser, CustomFeatures, Plan, UpdatePlanPayload } from '~/types/api'
+import type { AdminPage, AdminUser, CustomFeatures, ModerationPayload, Plan, UpdatePlanPayload, UserOrigin } from '~/types/api'
 
 definePageMeta({ layout: 'admin', middleware: 'superadmin' })
 
@@ -127,9 +127,19 @@ async function loadPages(): Promise<void> {
   }
 }
 
+const userOrigin = ref<UserOrigin | null>(null)
+async function loadOrigin(): Promise<void> {
+  try {
+    userOrigin.value = await admin.getUserOrigin(id.value)
+  } catch {
+    // Dado de apoio: sem ele, o resto da tela segue.
+  }
+}
+
 onMounted(() => {
   load()
   loadPages()
+  loadOrigin()
 })
 
 function toggleBlockType(type: string): void {
@@ -163,15 +173,43 @@ async function savePlan(): Promise<void> {
 
 // ---- Status ----
 const savingStatus = ref(false)
-async function toggleStatus(value: boolean): Promise<void> {
+const suspendOpen = ref(false)
+function toggleStatus(value: boolean): void {
+  if (value) saveStatus(true)
+  else suspendOpen.value = true
+}
+async function saveStatus(value: boolean, payload: ModerationPayload = {}): Promise<void> {
   savingStatus.value = true
   try {
-    user.value = await admin.updateStatus(id.value, value)
-    toast.add({ title: value ? 'Conta ativada' : 'Conta desativada', color: 'success' })
+    user.value = await admin.updateStatus(id.value, value, payload)
+    suspendOpen.value = false
+    toast.add({ title: value ? 'Conta reativada' : 'Conta suspensa', color: 'success' })
   } catch (e) {
     toast.add({ title: 'Erro', description: getApiErrorMessage(e), color: 'error' })
   } finally {
     savingStatus.value = false
+  }
+}
+
+// ---- Páginas fora do ar ----
+const blockTarget = ref<AdminPage | null>(null)
+const blockOpen = ref(false)
+const blocking = ref(false)
+function askBlock(page: AdminPage): void {
+  blockTarget.value = page
+  blockOpen.value = true
+}
+async function setBlocked(page: AdminPage, blocked: boolean, payload: ModerationPayload = {}): Promise<void> {
+  blocking.value = true
+  try {
+    const saved = await admin.blockPage(page.id, blocked, payload)
+    pages.value = pages.value.map((p) => (p.id === saved.id ? saved : p))
+    blockOpen.value = false
+    toast.add({ title: blocked ? 'Página fora do ar' : 'Página liberada', color: 'success' })
+  } catch (e) {
+    toast.add({ title: 'Erro', description: getApiErrorMessage(e), color: 'error' })
+  } finally {
+    blocking.value = false
   }
 }
 
@@ -314,7 +352,7 @@ async function confirmDelete(): Promise<void> {
                 {{ planLabel[user.plan] }}
               </UBadge>
               <UBadge :color="user.is_active ? 'success' : 'error'" variant="subtle">
-                {{ user.is_active ? 'Ativo' : 'Inativo' }}
+                {{ user.is_active ? 'Ativo' : 'Suspenso' }}
               </UBadge>
               <UBadge :color="user.email_verified ? 'success' : 'warning'" variant="subtle">
                 {{ user.email_verified ? 'E-mail verificado' : 'E-mail pendente' }}
@@ -345,6 +383,7 @@ async function confirmDelete(): Promise<void> {
             Convidar Premium
           </UButton>
           <UButton
+            v-if="!user.is_superadmin"
             size="sm"
             variant="subtle"
             :color="user.is_active ? 'error' : 'success'"
@@ -352,7 +391,7 @@ async function confirmDelete(): Promise<void> {
             :loading="savingStatus"
             @click="toggleStatus(!user.is_active)"
           >
-            {{ user.is_active ? 'Desativar' : 'Ativar' }}
+            {{ user.is_active ? 'Suspender' : 'Reativar' }}
           </UButton>
           <UButton
             v-if="!user.email_verified"
@@ -377,6 +416,16 @@ async function confirmDelete(): Promise<void> {
           </UButton>
         </div>
       </div>
+
+      <UAlert
+        v-if="!user.is_active"
+        class="mt-4"
+        color="error"
+        variant="soft"
+        icon="i-lucide-user-x"
+        :title="user.suspended_at ? `Conta suspensa em ${formatDate(user.suspended_at, 'long')}` : 'Conta suspensa'"
+        :description="user.suspension_reason || 'Sem motivo registrado.'"
+      />
 
       <!-- Grid de cards -->
       <div class="mt-4 grid gap-4 lg:grid-cols-2">
@@ -616,24 +665,88 @@ async function confirmDelete(): Promise<void> {
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <p class="truncate text-sm font-medium">{{ p.title }}</p>
-                  <UBadge :color="p.is_published ? 'success' : 'neutral'" variant="subtle">
+                  <UBadge v-if="p.blocked_at" color="error" variant="subtle">Fora do ar</UBadge>
+                  <UBadge v-else :color="p.is_published ? 'success' : 'neutral'" variant="subtle">
                     {{ p.is_published ? 'Publicado' : 'Rascunho' }}
                   </UBadge>
                 </div>
                 <p class="truncate text-xs text-gray-600 dark:text-gray-400">/{{ p.slug }} · {{ p.template }}</p>
+                <p v-if="p.blocked_reason" class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ p.blocked_reason }}</p>
               </div>
-              <UButton
-                :href="publicUrl(p.slug)"
-                target="_blank"
-                icon="i-lucide-external-link"
-                size="sm"
-                variant="subtle"
-                color="neutral"
-              >
-                Ir
-              </UButton>
+              <div class="flex gap-2">
+                <UButton
+                  v-if="p.blocked_at"
+                  icon="i-lucide-eye"
+                  size="sm"
+                  variant="subtle"
+                  color="success"
+                  :disabled="blocking"
+                  @click="setBlocked(p, false)"
+                >
+                  Liberar
+                </UButton>
+                <template v-else>
+                  <UButton
+                    icon="i-lucide-eye-off"
+                    size="sm"
+                    variant="ghost"
+                    color="error"
+                    @click="askBlock(p)"
+                  >
+                    Tirar do ar
+                  </UButton>
+                  <UButton
+                    :href="publicUrl(p.slug)"
+                    target="_blank"
+                    icon="i-lucide-external-link"
+                    size="sm"
+                    variant="subtle"
+                    color="neutral"
+                  >
+                    Ir
+                  </UButton>
+                </template>
+              </div>
             </li>
           </ul>
+        </UCard>
+
+        <!-- Origem do cadastro -->
+        <UCard v-if="userOrigin" data-testid="user-origin">
+          <template #header>
+            <div class="flex items-center gap-2">
+              <UIcon name="i-lucide-user-plus" class="size-4 text-gray-600" />
+              <h3 class="font-display font-semibold">Origem e indicações</h3>
+            </div>
+          </template>
+          <div class="space-y-4 text-sm">
+            <p v-if="userOrigin.invited_by">
+              Veio pelo convite de
+              <strong>{{ userOrigin.invited_by.page_slug ? `/${userOrigin.invited_by.page_slug}` : 'uma página excluída' }}</strong>
+              <template v-if="userOrigin.invited_by.inviter_id">
+                (<NuxtLink :to="`/admin/users/${userOrigin.invited_by.inviter_id}`" class="text-primary-700 underline dark:text-primary-300">{{ userOrigin.invited_by.inviter_name }}</NuxtLink>)
+              </template>
+            </p>
+            <p v-else class="text-gray-600 dark:text-gray-400">Não veio por convite de página.</p>
+
+            <div>
+              <p class="font-medium">Trouxe {{ userOrigin.invited_total }} {{ userOrigin.invited_total === 1 ? 'pessoa' : 'pessoas' }}</p>
+              <ul v-if="userOrigin.invited.length" class="mt-2 max-h-56 space-y-1 overflow-y-auto">
+                <li v-for="person in userOrigin.invited" :key="person.id" class="flex items-center justify-between gap-2">
+                  <NuxtLink :to="`/admin/users/${person.id}`" class="truncate text-primary-700 hover:underline dark:text-primary-300">{{ person.name }}</NuxtLink>
+                  <span class="shrink-0 text-xs text-gray-600 dark:text-gray-400">{{ planLabel[person.plan] }} · {{ formatDate(person.created_at) }}</span>
+                </li>
+              </ul>
+            </div>
+
+            <p class="border-t border-gray-100 pt-4 text-gray-600 dark:border-gray-800 dark:text-gray-400">
+              <template v-if="userOrigin.terms_version">
+                Aceitou os Termos de {{ userOrigin.terms_version.split('-').reverse().join('/') }}
+                em {{ formatDate(userOrigin.terms_accepted_at ?? undefined) }}.
+              </template>
+              <template v-else>Cadastro anterior ao registro da versão dos Termos.</template>
+            </p>
+          </div>
         </UCard>
 
         <!-- Status e verificação -->
@@ -649,13 +762,13 @@ async function confirmDelete(): Promise<void> {
               <div>
                 <p class="text-sm font-medium">Conta ativa</p>
                 <p class="text-xs text-gray-600 dark:text-gray-400">
-                  Desativar bloqueia o login imediatamente.
+                  Suspender bloqueia o login e tira todas as páginas do ar na hora.
                 </p>
               </div>
               <USwitch
                 aria-label="Conta ativa"
                 :model-value="user.is_active"
-                :disabled="savingStatus"
+                :disabled="savingStatus || user.is_superadmin"
                 @update:model-value="toggleStatus"
               />
             </div>
@@ -736,6 +849,33 @@ async function confirmDelete(): Promise<void> {
         </UCard>
       </div>
     </template>
+
+    <ModerationModal
+      v-model:open="suspendOpen"
+      title="Suspender conta"
+      confirm-label="Suspender"
+      :loading="savingStatus"
+      @confirm="saveStatus(false, $event)"
+    >
+      <p>
+        <strong>{{ user?.name }}</strong> não consegue mais entrar e todas as páginas saem do ar. Nada é
+        apagado, e você pode reativar quando quiser.
+      </p>
+      <p v-if="user && ['premium', 'gamer'].includes(user.plan)" class="mt-2 font-medium text-amber-800 dark:text-amber-300">
+        Esta conta tem plano pago. Suspender não cancela a assinatura: se for definitivo, cancele na Stripe.
+      </p>
+    </ModerationModal>
+
+    <ModerationModal
+      v-model:open="blockOpen"
+      title="Tirar página do ar"
+      confirm-label="Tirar do ar"
+      :loading="blocking"
+      @confirm="blockTarget && setBlocked(blockTarget, true, $event)"
+    >
+      <strong>/{{ blockTarget?.slug }}</strong> sai do ar na hora. O dono continua com a conta e as
+      outras páginas, e nada é apagado.
+    </ModerationModal>
 
     <!-- Modal excluir -->
     <UModal v-model:open="deleteOpen" title="Excluir usuário">

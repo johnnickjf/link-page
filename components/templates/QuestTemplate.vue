@@ -20,15 +20,15 @@ const props = defineProps<{
   >
     <template #header="{ initials }">
       <header class="flex flex-col items-center text-center">
-        <div class="quest-frame">
+        <div class="quest-frame lp-avatar-frame">
           <img
             v-if="avatarUrl"
             :src="avatarUrl"
             :alt="title"
-            class="quest-avatar object-cover"
+            class="quest-avatar lp-avatar object-cover"
             fetchpriority="high"
           />
-          <div v-else class="quest-avatar quest-avatar--initials">{{ initials }}</div>
+          <div v-else class="quest-avatar quest-avatar--initials lp-avatar">{{ initials }}</div>
         </div>
 
         <div class="quest-heading mt-5">

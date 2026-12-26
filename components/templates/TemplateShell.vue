@@ -19,6 +19,9 @@ const props = withDefaults(
     // Chega por herança de atributos: os templates não precisam conhecer.
     profileMeta?: GamerProfile | null
     progress?: PageProgress | null
+    templateId?: string
+    pageSlug?: string
+    gamerPage?: boolean
     rootClass: string
     contentClass: string
     blocksClass?: string
@@ -27,16 +30,40 @@ const props = withDefaults(
   { blocksClass: 'mt-8 space-y-3', defaultAccent: '#4f46e5' },
 )
 
-const { inlineBlocks, socialBlocks, whatsapp, accent, iconMode, initials, showBranding, rootStyle } =
-  useTemplateLayout(props, props.defaultAccent)
+const {
+  background, ownButton, inlineBlocks, socialBlocks, whatsapp, accent, iconMode, initials, showBranding, rootStyle,
+} = useTemplateLayout(props, props.defaultAccent)
+
+const avatarShape = computed(() => props.theme?.avatar_shape)
+// Sobre foto não dá para confiar na cor do texto: os botões do topo ganham fundo.
+const overPhoto = computed(
+  () => avatarShape.value === 'cover' || (props.theme?.background_type === 'image' && !!props.theme.background_value),
+)
 </script>
 
 <template>
   <div
-:class="['lp-root', rootClass, preview ? 'relative min-h-full' : 'min-h-screen', whatsapp && !preview ? 'pb-28' : '']"
+:class="['lp-root', rootClass, background ? 'lp-has-bg' : '', preview ? 'relative min-h-full' : 'min-h-screen', whatsapp && !preview ? 'pb-28' : '']"
     :style="rootStyle"
     :data-icon-mode="iconMode"
+    :data-avatar="avatarShape"
+    :data-tone="background?.tone"
+    :data-own-button="ownButton || undefined"
   >
+    <LazyPageBackground
+      v-if="background"
+      :preset="background.id"
+      :animated="background.animated"
+      :preview="preview"
+    />
+
+    <PageTopActions v-if="pageSlug" :slug="pageSlug" :title="title" :gamer="gamerPage" :solid="overPhoto" />
+
+    <div v-if="avatarShape === 'cover'" class="lp-cover" data-testid="page-cover">
+      <img v-if="avatarUrl" :src="avatarUrl" :alt="title" class="lp-cover__img" fetchpriority="high">
+      <div v-else class="lp-cover__img lp-cover__img--empty" aria-hidden="true">{{ initials }}</div>
+    </div>
+
     <div class="lp-animate" :class="contentClass">
       <slot name="header" :accent="accent" :initials="initials" />
 
@@ -63,6 +90,8 @@ const { inlineBlocks, socialBlocks, whatsapp, accent, iconMode, initials, showBr
       </div>
 
       <BrandingBadge v-if="showBranding" />
+
+      <PageLegalLinks v-if="pageSlug" :slug="pageSlug" />
     </div>
 
     <WhatsappButton v-if="whatsapp" :config="whatsapp.config" :fixed="!preview" :data-block-id="whatsapp.id" />

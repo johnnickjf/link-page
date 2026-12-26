@@ -5,9 +5,11 @@
 const route = useRoute()
 const { capture } = useReferralCode()
 const { capture: captureKind } = useSignupKind()
+const { capture: captureInvite } = usePageInvite()
 
 watch(() => route.query.referral_code, () => capture(route.query), { immediate: true })
 watch(() => route.query.kind, () => captureKind(route.query), { immediate: true })
+watch(() => route.query.convite, () => captureInvite(route.query), { immediate: true })
 </script>
 
 <template>

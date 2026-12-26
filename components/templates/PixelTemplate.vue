@@ -23,7 +23,7 @@ const props = defineProps<{
     <template #header="{ initials }">
 
       <!-- Avatar quadrado -->
-      <div class="pixel-avatar">
+      <div class="pixel-avatar lp-avatar lp-avatar-frame">
         <img
           v-if="avatarUrl"
           :src="avatarUrl"

@@ -1,6 +1,7 @@
 import type { PublicBlock, Theme } from '~/types/api'
 
 interface TemplateInput {
+  templateId?: string
   blocks: PublicBlock[]
   theme?: Theme | null
   title: string
@@ -12,46 +13,15 @@ const RADIUS: Record<string, string> = {
   pill: '9999px',
 }
 
-/** #rgb/#rrggbb -> [r,g,b] (0-255). Null se não for hex válido. */
-function hexToRgb(hex: string): [number, number, number] | null {
-  const h = hex.replace('#', '')
-  if (h.length === 3) {
-    return [
-      parseInt(h[0]! + h[0], 16),
-      parseInt(h[1]! + h[1], 16),
-      parseInt(h[2]! + h[2], 16),
-    ]
-  }
-  if (h.length === 6) {
-    return [
-      parseInt(h.slice(0, 2), 16),
-      parseInt(h.slice(2, 4), 16),
-      parseInt(h.slice(4, 6), 16),
-    ]
-  }
-  return null
-}
-
-/** Preto ou branco — o que for mais legível sobre a cor dada (fórmula YIQ). */
-function readableOn(bg: string): string {
-  const rgb = hexToRgb(bg)
-  if (!rgb) return '#ffffff'
-  const yiq = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000
-  return yiq >= 150 ? '#111827' : '#ffffff'
-}
-
 const JUSTIFY_MAP: Record<string, string> = {
   left: 'flex-start',
   center: 'center',
   right: 'flex-end',
 }
 
-/** Converte hex em rgba() com a opacidade dada (p/ texto secundário). */
-function withAlpha(hex: string, alpha: number): string {
-  const rgb = hexToRgb(hex)
-  if (!rgb) return hex
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`
-}
+/** Templates cujos botões são translúcidos: num fundo pronto, o desenho apareceria
+    por trás do texto do botão. Neles o botão usa a cor sólida do próprio fundo. */
+const TRANSLUCENT = new Set(['gradient', 'neon', 'arcade', 'hud', 'aurora', 'noir', 'terminal', 'quest'])
 
 /** Monta o `background` CSS a partir do theme (cor / gradiente / imagem). */
 function backgroundCss(t: Theme): string | undefined {
@@ -104,6 +74,14 @@ export function useTemplateLayout(props: TemplateInput, defaultAccent = '#4f46e5
   const initials = computed(
     () => props.title?.trim().charAt(0).toUpperCase() || '?',
   )
+  /** Fundo pronto escolhido (null = o fundo de sempre, nada muda). */
+  const background = computed(() => backgroundPreset(props.theme))
+  /** O botão tem cor própria: o hover do template não pode trocar o fundo dele. */
+  const ownButton = computed(
+    () => Boolean(props.theme?.button_color)
+      || Boolean(background.value && TRANSLUCENT.has(props.templateId ?? '')),
+  )
+
   const showBranding = computed(() => !props.theme?.hide_branding)
 
   const themeFont = computed(() => props.theme?.font ?? null)
@@ -151,11 +129,36 @@ export function useTemplateLayout(props: TemplateInput, defaultAccent = '#4f46e5
     }
     const bg = backgroundCss(t)
     if (bg) style.background = bg
+    if (background.value) Object.assign(style, presetStyle(background.value, t))
     if (t.font) style.fontFamily = `"${t.font}", ui-sans-serif, system-ui, sans-serif`
     return style
   })
 
+  /** O que muda nas cores para tudo continuar legível sobre um fundo pronto. */
+  function presetStyle(preset: BackgroundPreset, t: Theme): Record<string, string> {
+    const style: Record<string, string> = { background: preset.base }
+    if (!t.text_color) {
+      style['--lp-text'] = preset.ink
+      style['--lp-muted'] = preset.muted
+    }
+    const text = t.text_color ?? preset.ink
+    if (t.button_color) {
+      // Contorno no tom do próprio botão, em vez do cinza pensado para outro fundo.
+      style['--lp-link-border'] = `color-mix(in srgb, ${t.button_color} 78%, ${readableOn(t.button_color)})`
+      style['--lp-initials-fg'] = readableOn(t.button_color)
+      if (contrastRatio(t.button_color, preset.base) < 3) style['--lp-social-fg'] = text
+    } else if (ownButton.value) {
+      style['--lp-link-bg'] = preset.surface
+      style['--lp-link-fg'] = t.button_text_color ?? preset.ink
+    }
+    // Exigência maior que a mínima: o rodapé pode cair na parte mais forte do desenho.
+    if (contrastRatio(accent.value, preset.base) < 7) style['--lp-badge-accent'] = text
+    return style
+  }
+
   return {
+    background,
+    ownButton,
     sorted,
     inlineBlocks,
     socialBlocks,

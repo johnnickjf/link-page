@@ -3,15 +3,39 @@ import type { Theme } from '~/types/api'
 
 // v-model = objeto theme (alimenta o preview ao vivo); "Salvar" persiste via PUT.
 const theme = defineModel<Theme>({ required: true })
-defineProps<{ saving?: boolean }>()
+defineProps<{ saving?: boolean; template: string; avatarUrl?: string }>()
 const emit = defineEmits<{ save: [] }>()
 
-const { uploadImage } = useImageUpload()
 const auth = useAuthStore()
 const { open: openPremiumUpsell } = usePremiumUpsell()
-const canBackground = computed(() => auth.canUseFeature('custom_background'))
 const canFont = computed(() => auth.canUseFeature('custom_font'))
 const canHideBranding = computed(() => auth.canUseFeature('hide_branding'))
+/**
+ * Desfazer do último toque em combinação, fundo ou formato da foto. Guarda só o que veio
+ * antes de cada toque, então volta passo a passo sem mexer no que já foi salvo.
+ */
+const history = ref<string[]>([])
+const quickTheme = computed({
+  get: () => theme.value,
+  set: (next: Theme) => {
+    const before = JSON.stringify(theme.value)
+    if (before === JSON.stringify(next)) return
+    history.value = [...history.value.slice(-19), before]
+    theme.value = next
+  },
+})
+function undo(): void {
+  const before = history.value.at(-1)
+  if (!before) return
+  history.value = history.value.slice(0, -1)
+  theme.value = JSON.parse(before)
+}
+
+defineExpose({ undo, canUndo: computed(() => history.value.length > 0) })
+
+// As fontes de exemplo (10 famílias) só são baixadas quando a pessoa abre os ajustes.
+const showFine = ref(false)
+
 const showLevel = computed({
   get: () => Boolean(theme.value.show_level),
   set: (value: boolean) => {
@@ -36,30 +60,9 @@ const textAligns = [
   { value: 'right', label: 'Direita', icon: 'i-lucide-align-right' },
 ] as const
 
-const backgroundTypes = [
-  { value: 'color', label: 'Cor' },
-  { value: 'gradient', label: 'Gradiente' },
-  { value: 'image', label: 'Imagem' },
-] as const
-
-function clearBackground(): void {
-  theme.value.background_type = undefined
-  theme.value.background_value = undefined
-  theme.value.background_from = undefined
-  theme.value.background_to = undefined
-  theme.value.background_direction = undefined
-}
-
-const directions = [
-  { value: '135deg', label: '↘', aria: 'Diagonal (baixo-direita)' },
-  { value: '90deg', label: '→', aria: 'Horizontal (direita)' },
-  { value: '180deg', label: '↓', aria: 'Vertical (baixo)' },
-  { value: '45deg', label: '↗', aria: 'Diagonal (cima-direita)' },
-]
-
 // Pré-carrega as fontes apenas quando o usuário tem acesso (premium)
 useHead(computed(() => ({
-  link: canFont.value
+  link: canFont.value && showFine.value
     ? [
         {
           rel: 'stylesheet',
@@ -89,10 +92,43 @@ const FONTS = [
       <div class="flex items-center gap-2">
         <UIcon name="i-lucide-palette" class="size-4 text-gray-500" />
         <h2 class="font-display font-semibold">Aparência</h2>
+        <UButton
+          v-if="history.length"
+          size="xs"
+          variant="subtle"
+          color="neutral"
+          icon="i-lucide-undo-2"
+          class="ml-auto"
+          @click="undo"
+        >
+          Desfazer
+        </UButton>
       </div>
     </template>
 
-    <div class="space-y-5">
+    <div class="space-y-6">
+      <KitPicker v-model="quickTheme" :template="template" />
+      <PhotoShapePicker v-model="quickTheme" :avatar-url="avatarUrl" />
+      <BackgroundPicker v-model="quickTheme" :template="template" />
+
+      <!-- Ajustes finos: para quem quer mexer em cada detalhe. -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-700">
+      <button
+        type="button"
+        class="flex w-full items-center gap-3 rounded-xl p-3.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+        :aria-expanded="showFine"
+        aria-controls="fine-tuning"
+        @click="showFine = !showFine"
+      >
+        <UIcon name="i-lucide-sliders-horizontal" class="size-5 shrink-0 text-gray-500" aria-hidden="true" />
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-medium">Ajustes finos</span>
+          <span class="block text-xs text-gray-500 dark:text-gray-400">Cores, botões, fonte, nível e assinatura</span>
+        </span>
+        <UIcon name="i-lucide-chevron-down" class="size-5 shrink-0 text-gray-500 transition-transform" :class="{ 'rotate-180': showFine }" aria-hidden="true" />
+      </button>
+
+      <div v-if="showFine" id="fine-tuning" class="space-y-5 border-t border-gray-200 p-3.5 dark:border-gray-700">
       <!-- Botões -->
       <div>
         <p class="mb-2 text-sm font-medium">Estilo do botão</p>
@@ -150,77 +186,6 @@ const FONTS = [
             {{ a.label }}
           </UButton>
         </div>
-      </div>
-
-      <!-- Fundo (premium) -->
-      <div>
-        <div class="mb-2 flex items-center gap-2">
-          <p class="text-sm font-medium">Fundo</p>
-          <UBadge v-if="!canBackground" color="primary" variant="subtle" size="sm">Premium</UBadge>
-        </div>
-        <div :class="!canBackground ? 'cursor-pointer' : ''" @click="!canBackground && openPremiumUpsell()">
-        <div :class="!canBackground ? 'pointer-events-none opacity-40' : ''">
-          <div class="flex flex-wrap gap-2">
-            <UButton
-              size="sm"
-              :variant="!theme.background_type ? 'solid' : 'subtle'"
-              :color="!theme.background_type ? 'neutral' : 'neutral'"
-              @click="clearBackground"
-            >
-              Padrão
-            </UButton>
-            <UButton
-              v-for="b in backgroundTypes"
-              :key="b.value"
-              size="sm"
-              :variant="theme.background_type === b.value ? 'solid' : 'subtle'"
-              :color="theme.background_type === b.value ? 'primary' : 'neutral'"
-              @click="theme.background_type = b.value"
-            >
-              {{ b.label }}
-            </UButton>
-          </div>
-
-          <div class="mt-3">
-            <ColorField
-              v-if="theme.background_type === 'color'"
-              v-model="theme.background_value"
-              label="Cor de fundo"
-            />
-
-            <div v-else-if="theme.background_type === 'gradient'" class="space-y-3">
-              <div class="grid grid-cols-2 gap-3">
-                <ColorField v-model="theme.background_from" label="De" />
-                <ColorField v-model="theme.background_to" label="Para" />
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <UButton
-                  v-for="d in directions"
-                  :key="d.value"
-                  size="sm"
-                  :aria-label="d.aria"
-                  :variant="theme.background_direction === d.value ? 'solid' : 'subtle'"
-                  :color="theme.background_direction === d.value ? 'primary' : 'neutral'"
-                  @click="theme.background_direction = d.value"
-                >
-                  {{ d.label }}
-                </UButton>
-              </div>
-            </div>
-
-            <ImageUploadField
-              v-else-if="theme.background_type === 'image'"
-              v-model="theme.background_value"
-              :uploader="uploadImage"
-              rounded="lg"
-              label="Imagem de fundo"
-            />
-          </div>
-        </div>
-        </div>
-        <p v-if="!canBackground" class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-          Personalize o fundo no plano Premium.
-        </p>
       </div>
 
       <!-- Fonte (premium) -->
@@ -293,6 +258,9 @@ const FONTS = [
           :model-value="canHideBranding && !!theme.hide_branding"
           @update:model-value="(v: boolean) => { if (canHideBranding) theme.hide_branding = v }"
         />
+      </div>
+
+      </div>
       </div>
 
       <div class="flex justify-end">

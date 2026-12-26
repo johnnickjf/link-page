@@ -24,10 +24,10 @@ const props = defineProps<{
           v-if="avatarUrl"
           :src="avatarUrl"
           :alt="title"
-          class="esports-avatar object-cover"
+          class="esports-avatar lp-avatar object-cover"
           fetchpriority="high"
         />
-        <div v-else class="esports-avatar esports-avatar--initials">{{ initials }}</div>
+        <div v-else class="esports-avatar esports-avatar--initials lp-avatar lp-avatar--accent">{{ initials }}</div>
 
         <h1 class="esports-title mt-5">{{ title }}</h1>
         <p
