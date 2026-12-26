@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import type { DemoPage } from '~/utils/demoPages'
+
 // Vitrine viva: renderiza os templates de verdade (o mesmo TemplateRenderer das
 // páginas publicadas) em celulares. Só no cliente: as páginas de demonstração
 // não entram no HTML indexado, e os templates ficam fora do JS inicial.
 const props = withDefaults(
-  defineProps<{ compact?: boolean, start?: number, gamer?: boolean }>(),
-  { compact: false, start: 0, gamer: false },
+  defineProps<{ compact?: boolean, start?: number, gamer?: boolean, pages?: DemoPage[], label?: string }>(),
+  { compact: false, start: 0, gamer: false, pages: undefined, label: 'Ver o exemplo' },
 )
 
-const pages = props.gamer ? GAMER_DEMO_PAGES : DEMO_PAGES
+const pages = props.pages ?? (props.gamer ? GAMER_DEMO_PAGES : DEMO_PAGES)
 const active = ref(props.start % pages.length)
 
 function wrap(i: number): number {
@@ -18,11 +20,18 @@ function wrap(i: number): number {
 // há largura para o leque: os vizinhos nem são renderizados.
 const isNarrow = useMediaQuery('(max-width: 639px)')
 const visible = computed(() =>
-  (props.compact || isNarrow.value ? [0] : [-1, 0, 1]).map((offset) => ({
+  (props.compact || isNarrow.value ? [0] : pages.length < 3 ? [0, 1] : [-1, 0, 1]).map((offset) => ({
     offset,
     page: pages[wrap(active.value + offset)]!,
   })),
 )
+
+/** Tema e plano do exemplo da frente: ninguém pode achar que tudo ali é grátis. */
+const PLAN_NOTE = { free: 'dá para fazer no plano grátis', gamer: 'plano Gamer', premium: 'plano Premium' }
+const note = computed(() => {
+  const page = pages[active.value]!
+  return `Exemplo no tema ${templateName(page.template)}: ${PLAN_NOTE[page.plan]}`
+})
 
 let timer: ReturnType<typeof setInterval> | null = null
 function stopAutoplay(): void {
@@ -50,23 +59,14 @@ function select(i: number): void {
       <ClientOnly>
         <div
           v-for="{ offset, page } in visible"
-          :key="page.template"
+          :key="page.id"
           class="stage-phone"
           :data-offset="offset"
           aria-hidden="true"
           inert
         >
           <div class="stage-phone__screen">
-            <LazyTemplateRenderer
-              :template="page.template"
-              :title="page.title"
-              :bio="page.bio"
-              :blocks="page.blocks"
-              :theme="page.theme"
-              :profile-meta="page.profileMeta"
-              :progress="page.progress"
-              preview
-            />
+            <StagePhone :page="page" :still="offset !== 0" />
           </div>
         </div>
         <template #fallback>
@@ -77,15 +77,16 @@ function select(i: number): void {
       </ClientOnly>
     </div>
 
+    <p v-if="!compact" class="stage-note" data-testid="stage-note">{{ note }}</p>
     <div
       v-if="!compact"
-      class="relative z-3 mt-6 flex max-w-lg flex-wrap justify-center gap-1.5"
+      class="relative z-3 mt-3 flex max-w-lg flex-wrap justify-center gap-1.5"
       role="group"
-      aria-label="Ver o template"
+      :aria-label="label"
     >
       <button
         v-for="(page, i) in pages"
-        :key="page.template"
+        :key="page.id"
         type="button"
         class="stage-chip"
         :aria-pressed="i === active"
@@ -151,6 +152,21 @@ function select(i: number): void {
   height: 790px;
   transform: scale(0.624);
   transform-origin: top left;
+}
+/* O fundo pronto cobre o celular inteiro (a prévia do editor é mais baixa). */
+.stage-phone .stage-phone__screen :deep(.lp-bg__scene) {
+  height: 790px;
+}
+.stage-note {
+  position: relative;
+  z-index: 3;
+  margin-top: 1.25rem;
+  color: var(--ui-color-neutral-700);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.stage-bg .stage-note {
+  color: rgb(255 255 255 / 0.9);
 }
 .stage-chip {
   padding: 0.45rem 0.85rem;

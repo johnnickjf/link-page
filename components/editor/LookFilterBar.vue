@@ -29,7 +29,7 @@ watch(filter, (value) => {
         type="button"
         :aria-pressed="filter === c.id"
         :data-look="c.id"
-        class="min-h-11 min-w-0 flex-1 rounded-xl border px-1.5 text-[13px] font-semibold transition sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-950"
+        class="min-h-11 min-w-0 flex-auto rounded-xl border px-1 text-[13px] font-semibold transition sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-950"
         :class="filter === c.id
           ? 'border-primary-600 bg-primary-600 text-white dark:border-primary-400 dark:bg-primary-400 dark:text-gray-950'
           : 'border-gray-300 bg-white text-gray-800 hover:border-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-gray-500'"

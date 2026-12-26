@@ -20,6 +20,7 @@ const registeredEmail = ref('')
 const showPassword = ref(false)
 const state = reactive({ name: '', email: '', password: '', referral_code: '' })
 const isGamerSignup = computed(() => useRoute().query.kind === 'gamer')
+const fromModel = computed(() => Boolean(useRoute().query.modelo))
 
 // Se veio de um link com ?referral_code=X (capturado em app.vue e salvo no
 // localStorage), preenche e já deixa o campo visível — a pessoa não precisa
@@ -92,7 +93,7 @@ async function onSubmit(event: FormSubmitEvent<typeof state>): Promise<void> {
 <template>
   <AuthShell
     :title="registered ? 'Quase lá!' : 'Criar conta'"
-    :subtitle="registered ? undefined : isGamerSignup ? 'Depois da confirmação, você já monta seu perfil gamer.' : 'Comece a montar sua página de links.'"
+    :subtitle="registered ? undefined : isGamerSignup ? 'Depois da confirmação, você já monta seu perfil gamer.' : fromModel ? 'Sua página já começa com o modelo que você viu.' : 'Comece a montar sua página de links.'"
   >
     <InviteBanner v-if="!registered" @loaded="onInviteLoaded" />
 

@@ -11,9 +11,9 @@ import { API, PASSWORD, disableTracking, expect, login, settle, skipOnboarding, 
 const PUBLIC_ROUTES = [
   '/', '/gamer', '/login', '/register', '/register?kind=gamer', '/forgot-password',
   '/reset-password?token=invalido', '/verify-email?token=invalido', '/resend-verification',
-  '/termos', '/privacidade', '/denunciar', '/nao-existe-xyz',
+  '/termos', '/privacidade', '/denunciar', '/para/negocios', '/para/barbearia', '/para/confeitaria', '/nao-existe-xyz',
 ]
-const USER_ROUTES = ['/dashboard', '/settings', '/account', '/support', '/cancelamento']
+const USER_ROUTES = ['/dashboard', '/settings', '/account', '/support', '/support?assunto=montar', '/cancelamento']
 const ADMIN_ROUTES = [
   '/admin',
   '/admin/users',

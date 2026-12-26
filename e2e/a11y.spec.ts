@@ -11,6 +11,8 @@ const PAGES = [
   '/termos',
   '/privacidade',
   '/denunciar',
+  '/para/negocios',
+  '/para/salao-de-beleza',
   '/denunciar?pagina=mod-page',
   ...TEMPLATES.map((t) => `/tpl-${t}`),
   ...TEMPLATES.map((t) => `/na-${t}`),

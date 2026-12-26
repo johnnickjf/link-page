@@ -34,7 +34,7 @@ const fullPrice = computed(() => `R$${brl(monthly.value)}`)
 const extras = computed(() =>
   (plan.value === 'gamer'
     ? ['Até 30 blocos na página', 'Conquistas, gamertag e até 24 jogos', 'Twitch, YouTube e Discord na página']
-    : ['Até 10 páginas, com 100 blocos em cada', 'Blocos de texto, imagem e mapa', 'Todos os temas, fundos e fontes']),
+    : ['A gente monta a sua página, se preferir', 'Serviços com pedido de horário no WhatsApp', 'Todos os temas, fundos e fontes']),
 )
 
 // ---- Cronômetro (o prazo de verdade é o do servidor) ----

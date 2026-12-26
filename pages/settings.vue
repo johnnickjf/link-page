@@ -122,6 +122,17 @@ function runUpgrade(): void {
         >
           Gerenciar assinatura
         </UButton>
+        <UButton
+          v-if="currentPlan === 'premium'"
+          to="/support?assunto=montar"
+          size="sm"
+          variant="subtle"
+          color="success"
+          icon="i-lucide-wand-sparkles"
+          data-testid="ask-setup"
+        >
+          Pedir para montarem minha página
+        </UButton>
       </template>
     </UAlert>
 

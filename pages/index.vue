@@ -50,7 +50,7 @@ const steps = [
   {
     icon: 'i-lucide-blocks',
     title: 'Monte sua página',
-    text: 'Adicione links, redes sociais, WhatsApp, texto e imagens. Escolha um tema, uma combinação de cores e um fundo pronto.',
+    text: 'Comece pelo modelo da sua área. Depois adicione links, redes sociais, WhatsApp, serviços com preço e Pix.',
   },
   {
     icon: 'i-lucide-rocket',
@@ -65,8 +65,8 @@ const audiences = [
   {
     icon: 'i-lucide-store',
     title: 'Pequenas empresas',
-    text: 'Cardápio, catálogo, WhatsApp e como chegar num só lugar, para o cliente encontrar você sem procurar.',
-    examples: ['Cardápio do dia', 'Pedir pelo WhatsApp', 'Como chegar'],
+    text: 'Serviços com preço, Pix, WhatsApp e como chegar num só lugar, para o cliente encontrar você sem procurar.',
+    examples: ['Corte e barba · R$ 70', 'Pedir pelo WhatsApp', 'Copiar código Pix'],
     card: 'bg-primary-100',
     tile: 'bg-primary-600 text-white',
   },
@@ -82,7 +82,7 @@ const audiences = [
     icon: 'i-lucide-briefcase',
     title: 'Profissionais liberais',
     text: 'Agendamento, portfólio e contato direto, numa página que passa confiança desde o primeiro clique.',
-    examples: ['Agendar horário', 'Meu portfólio', 'Depoimentos'],
+    examples: ['Pedir um horário', 'Meu portfólio', 'Como chegar'],
     card: 'bg-[#ffe3d8]',
     tile: 'bg-[#d9481f] text-white',
   },
@@ -92,13 +92,13 @@ const audiences = [
 const highlights = [
   {
     icon: 'i-lucide-layout-template',
-    title: 'Templates prontos',
-    text: 'Escolha o tema, toque numa combinação de cores e num fundo pronto. Já fica bonito, sem saber design.',
+    title: 'Modelos por área',
+    text: 'Toque na sua área e a página já fica pronta: barbearia, salão, academia, doceria, consultório e mais.',
   },
   {
-    icon: 'i-lucide-blocks',
-    title: 'Blocos para tudo',
-    text: 'Links, redes sociais, WhatsApp, e-mail, texto, imagem e mapa, na ordem que você quiser.',
+    icon: 'i-lucide-tags',
+    title: 'Serviços e Pix',
+    text: 'Mostre o que você faz e quanto custa. O pedido chega escrito no WhatsApp, e o Pix cai direto na sua conta.',
   },
   {
     icon: 'i-lucide-smartphone',
@@ -126,25 +126,6 @@ const gamerIcons = [
   'i-simple-icons-youtube',
 ]
 
-const freeFeatures = [
-  '1 página de links publicada',
-  'Até 10 blocos por página',
-  'Templates Minimal, Classic, Dark e Arcade',
-  '11 fundos prontos e combinações de cores em um toque',
-  'Blocos de Link, Social, WhatsApp e E-mail',
-  'Página responsiva, rápida e com SEO básico',
-  'Contagem anônima de visitas e cliques',
-]
-
-const premiumFeatures = [
-  'Até 10 páginas e 100 blocos por página',
-  'Todos os templates, inclusive Aurora, Noir e os temas gamer',
-  'Todos os fundos, inclusive os animados, e fontes à sua escolha',
-  'Blocos de Texto, Imagem e Mapa',
-  'QR Code da sua página para divulgar offline',
-  'Remova a marca "Criado por LinkLand"',
-]
-
 const faqs = [
   {
     label: 'O que é a LinkLand?',
@@ -154,12 +135,22 @@ const faqs = [
   {
     label: 'Como funciona uma página de links?',
     content:
-      'Você cria uma conta, monta sua página adicionando blocos (links, redes sociais, WhatsApp, texto e imagem), escolhe um template e publica. Sua página fica disponível em linkland.me/seu-nome, pronta para compartilhar na bio.',
+      'Você cria uma conta, escolhe um modelo, adiciona blocos (links, redes sociais, WhatsApp, serviços com preço e Pix) e publica. Sua página fica disponível em linkland.me/seu-nome, pronta para compartilhar na bio.',
   },
   {
     label: 'A LinkLand é gratuita?',
     content:
-      'Sim. O plano gratuito permite criar 1 página com até 10 blocos, templates Minimal, Classic, Dark e Arcade, 11 fundos prontos, combinações de cores, e os blocos essenciais (Link, Social, WhatsApp e E-mail) — sem cartão de crédito e sem taxas escondidas.',
+      'Sim. O plano gratuito permite criar 1 página com até 10 blocos, templates Minimal, Classic, Dark e Arcade, 11 fundos prontos, combinações de cores, Pix, até 5 serviços com pedido no WhatsApp e os blocos de Link, Social, WhatsApp e E-mail. Não pede cartão de crédito.',
+  },
+  {
+    label: 'Consigo receber pedidos e Pix pela página?',
+    content:
+      'Sim. Você lista serviços ou produtos com preço, e o botão abre o WhatsApp do cliente com o pedido já escrito para você. No bloco de Pix, ele copia o código e paga pelo banco dele, direto na sua conta: a LinkLand não cobra taxa por venda. No Premium, a página também pergunta o dia e o período antes de abrir a conversa, e você confirma o horário por lá.',
+  },
+  {
+    label: 'Vocês montam a página para mim?',
+    content:
+      'No plano Premium, sim. Você conta o que faz e do que gosta, a gente monta na sua conta e você confere antes de divulgar. Em qualquer plano, os modelos por área já deixam a página quase pronta em poucos toques.',
   },
   {
     label: 'Qual a diferença entre a LinkLand e o Linktree?',
@@ -184,7 +175,7 @@ const faqs = [
   {
     label: 'Posso personalizar minha página?',
     content:
-      'Sim, e sem precisar entender de design. Escolha o tema, toque numa combinação de cores pronta, troque o fundo e o formato da foto: a prévia muda na hora. No plano Premium você também escolhe a fonte e usa fundo animado, cor, gradiente ou imagem própria.',
+      'Sim, e sem precisar entender de design. Escolha o modelo da sua área ou o tema, toque numa combinação de cores pronta, troque o fundo e o formato da foto: a prévia muda na hora. Dá até para experimentar os visuais pagos antes de assinar. No plano Premium você também escolhe a fonte e usa fundo animado, cor, gradiente ou imagem própria.',
   },
   {
     label: 'Posso usar domínio próprio?',
@@ -219,12 +210,12 @@ const faqs = [
   {
     label: 'Quais recursos estão disponíveis gratuitamente?',
     content:
-      '1 página com até 10 blocos, templates Minimal, Classic, Dark e Arcade, 11 fundos prontos, combinações de cores, blocos de Link, Social, WhatsApp e E-mail, e uma página responsiva com SEO básico — tudo sem custo.',
+      '1 página com até 10 blocos, templates Minimal, Classic, Dark e Arcade, 11 fundos prontos, combinações de cores, modelos por área, Pix, até 5 serviços com pedido no WhatsApp, blocos de Link, Social, WhatsApp e E-mail, e uma página responsiva com SEO básico. Tudo sem custo.',
   },
   {
     label: 'O que está incluso no plano Premium?',
     content:
-      'Até 10 páginas e 100 blocos por página, todos os templates (inclusive Aurora, Noir e os temas gamer), todos os fundos animados, blocos de Texto, Imagem e Mapa, fontes e fundo personalizados, QR Code da página, os recursos do perfil gamer e a opção de remover a marca "Criado por LinkLand" — por R$19,90/mês.',
+      `A gente monta a sua página para você, se quiser. Você também tem serviços com pedido de horário, até 10 páginas e 100 blocos por página, todos os templates (inclusive Aurora, Noir e os temas gamer), todos os fundos animados, blocos de Texto, Imagem e Mapa, fontes e fundo personalizados, QR Code, os recursos do perfil gamer, resumo mensal por e-mail e a opção de remover a marca "Criado por LinkLand". Custa R$${brl(PREMIUM_PRICE_MONTHLY)}/mês, e você cancela quando quiser.`,
   },
 ]
 
@@ -373,6 +364,16 @@ useHead({
               </ul>
             </li>
           </ul>
+          <nav aria-label="Modelos por área" class="mt-8">
+            <p class="font-headline text-lg font-semibold">Veja como fica na sua área</p>
+            <ul class="mt-3 flex flex-wrap gap-2">
+              <li v-for="p in PROFESSIONS" :key="p.id">
+                <NuxtLink :to="`/para/${p.id}`" class="inline-flex min-h-10 items-center gap-2 rounded-full border border-gray-300 px-4 text-sm font-medium transition hover:border-primary-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600">
+                  <UIcon :name="p.icon" class="size-4 text-primary-600" aria-hidden="true" />{{ p.name }}
+                </NuxtLink>
+              </li>
+            </ul>
+          </nav>
         </div>
       </section>
 
@@ -472,58 +473,11 @@ useHead({
               Grátis para começar, Premium para ir além
             </h2>
             <p class="mt-3 text-lg text-gray-700">
-              Comece sem gastar nada. Faça upgrade só quando fizer sentido para você.
+              Comece sem gastar nada. No Premium, a gente monta a página para você.
             </p>
           </div>
 
-          <div class="mt-8 grid items-stretch gap-4 sm:mt-12 lg:grid-cols-2">
-            <!-- Free (no celular vem depois do Premium) -->
-            <div class="order-2 flex flex-col rounded-3xl bg-white p-6 shadow-sm sm:p-8 lg:order-none">
-              <p class="font-semibold text-gray-700">Free</p>
-              <p class="mt-1 font-headline text-4xl font-bold tracking-tight">R$0</p>
-              <p class="mt-2 text-sm text-gray-700">Sem cartão de crédito e sem prazo</p>
-              <ul class="mt-6 flex-1 space-y-3">
-                <li v-for="f in freeFeatures" :key="f" class="flex items-start gap-2.5">
-                  <UIcon name="i-lucide-circle-check" class="mt-1 size-4 shrink-0 text-primary-600" aria-hidden="true" />
-                  <span class="text-gray-800">{{ f }}</span>
-                </li>
-              </ul>
-              <UButton to="/register" block size="xl" variant="outline" class="mt-8 min-h-12 font-semibold">
-                Começar grátis
-              </UButton>
-            </div>
-
-            <!-- Premium (aparece primeiro no celular) -->
-            <div class="order-1 flex flex-col rounded-3xl bg-primary-700 p-6 text-white sm:p-8 lg:order-none">
-              <div class="flex items-center justify-between gap-3">
-                <p class="font-semibold">Premium</p>
-                <span class="rounded-full bg-pink-200 px-3 py-1 text-xs font-bold text-gray-950">Mais popular</span>
-              </div>
-              <p class="mt-1 font-headline text-4xl font-bold tracking-tight">
-                R${{ brl(PREMIUM_PRICE_FIRST_MONTH) }}<span class="font-sans text-base font-normal tracking-normal text-white/95"> no primeiro mês</span>
-              </p>
-              <p class="mt-2 text-sm text-white/95">
-                R${{ brl(PREMIUM_PRICE_MONTHLY) }}/mês nos meses seguintes · cancele quando quiser
-              </p>
-              <ul class="mt-6 flex-1 space-y-3">
-                <li v-for="f in premiumFeatures" :key="f" class="flex items-start gap-2.5">
-                  <UIcon name="i-lucide-circle-check" class="mt-1 size-4 shrink-0 text-pink-300" aria-hidden="true" />
-                  <span>{{ f }}</span>
-                </li>
-              </ul>
-              <!-- O ?referral_code é capturado pelo watcher global (app.vue) e
-                   salvo no localStorage: o cadastro já nasce com o cupom. -->
-              <UButton
-                :to="`/register?referral_code=${FIRST_MONTH_COUPON}`"
-                block
-                size="xl"
-                color="neutral"
-                class="mt-8 min-h-12 bg-white font-semibold text-primary-800 hover:bg-primary-50 active:bg-primary-100"
-              >
-                Experimentar o Premium
-              </UButton>
-            </div>
-          </div>
+          <PlanCards class="mt-8 sm:mt-12" />
 
           <!-- Comparação completa, fechada por padrão: quem quer os detalhes abre. -->
           <div class="mt-8 text-center">

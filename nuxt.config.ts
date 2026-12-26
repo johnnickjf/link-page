@@ -1,4 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { SALES_PATHS } from './utils/salesPages'
 
 // Container do Google Tag Manager. Sobrescrevível por ambiente para que
 // staging/preview não polua as métricas de produção; string vazia desliga.
@@ -66,6 +67,8 @@ export default defineNuxtConfig({
   // a página pública de cada usuário (`/[slug]`) não é enumerável sem uma API
   // dedicada, então o módulo já a omite automaticamente (rota dinâmica sem fonte).
   sitemap: {
+    // Páginas de venda por profissão: rota dinâmica, a lista sai do catálogo.
+    urls: SALES_PATHS,
     exclude: [
       '/dashboard/**',
       '/editor/**',

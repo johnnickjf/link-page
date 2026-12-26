@@ -23,10 +23,22 @@ const TYPES: { value: SupportType; label: string }[] = [
   { value: 'other', label: 'Outro' },
 ]
 
+// Pedido de montagem (Premium): o formulário já abre com o que a equipe precisa saber.
+const isSetup = useRoute().query.assunto === 'montar'
+const canSetup = computed(() => auth.user?.plan === 'premium' || !!auth.user?.is_superadmin)
+const SETUP_MESSAGE = `Quero que vocês montem a minha página.
+
+Nome do negócio:
+O que eu faço:
+WhatsApp:
+Instagram:
+Serviços e preços:
+Cores ou estilo de que gosto: `
+
 const state = reactive({
   type: 'support' as SupportType,
   email: auth.user?.email ?? '',
-  message: '',
+  message: isSetup && canSetup.value ? SETUP_MESSAGE : '',
 })
 const submitting = ref(false)
 const submitted = ref(false)
@@ -76,7 +88,7 @@ function sendAnother(): void {
       <template #header>
         <div class="flex items-center gap-2">
           <UIcon name="i-lucide-life-buoy" class="size-5 text-gray-500" />
-          <h2 class="font-display font-semibold">Fale com a gente</h2>
+          <h2 class="font-display font-semibold">{{ isSetup && canSetup ? 'A gente monta a sua página' : 'Fale com a gente' }}</h2>
         </div>
       </template>
 
@@ -97,9 +109,23 @@ function sendAnother(): void {
         </div>
       </div>
 
+      <!-- Pediu a montagem sem ser Premium -->
+      <div v-else-if="isSetup && !canSetup" class="space-y-4" data-testid="setup-premium">
+        <p class="text-sm text-gray-700 dark:text-gray-200">
+          Montar a página para você faz parte do plano Premium. Se tiver só uma dúvida, a gente responde em qualquer plano.
+        </p>
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <UButton to="/settings" class="justify-center">Ver o Premium</UButton>
+          <UButton to="/support" external variant="ghost" color="neutral" class="justify-center">Só quero tirar uma dúvida</UButton>
+        </div>
+      </div>
+
       <!-- Formulário -->
       <UForm v-else :state="state" :validate="validate" class="space-y-4" @submit="onSubmit">
-        <UFormField label="Tipo da solicitação" name="type">
+        <p v-if="isSetup" class="text-sm text-gray-700 dark:text-gray-200">
+          Preencha o que souber. A gente responde por e-mail, monta na sua conta e você confere antes de divulgar.
+        </p>
+        <UFormField v-else label="Tipo da solicitação" name="type">
           <USelect v-model="state.type" :items="TYPES" class="w-full" />
         </UFormField>
 
@@ -118,7 +144,7 @@ function sendAnother(): void {
         >
           <UTextarea
             v-model="state.message"
-            :rows="6"
+            :rows="isSetup ? 10 : 6"
             :maxlength="MESSAGE_MAX"
             placeholder="Conte com detalhes o que você precisa…"
             class="w-full"
@@ -127,7 +153,7 @@ function sendAnother(): void {
 
         <div class="flex justify-end">
           <UButton type="submit" icon="i-lucide-send" :loading="submitting">
-            Enviar solicitação
+            {{ isSetup ? 'Pedir a montagem' : 'Enviar solicitação' }}
           </UButton>
         </div>
       </UForm>

@@ -41,9 +41,9 @@ test('home normal abre em template claro e sem girar sozinha', async ({ page }) 
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
   const stage = page.getByTestId('template-stage')
-  await expect(stage.locator('[data-offset="0"] .minimal-root')).toBeAttached()
+  await expect(stage.locator('[data-offset="0"] .aurora-root')).toBeAttached()
   await page.waitForTimeout(5000)
-  await expect(stage.locator('[data-offset="0"] .minimal-root')).toBeAttached()
+  await expect(stage.locator('[data-offset="0"] .aurora-root')).toBeAttached()
 })
 
 test('superfície gamer mantém o palco escuro e a palavra em destaque visível', async ({ page }) => {

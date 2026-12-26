@@ -36,6 +36,7 @@ export const FREE_HIGHLIGHTS = [
   '1 página com até 10 blocos',
   'Templates Minimal, Classic, Dark e Arcade',
   '11 fundos prontos e combinações de cores em um toque',
+  'Pix com copiar e até 5 serviços com pedido no WhatsApp',
   'Blocos de Link, Social, WhatsApp e E-mail',
   'IDs de jogo e até 3 jogos na página',
   'Nível, XP e contagem de visitas e cliques',
@@ -48,17 +49,39 @@ export const GAMER_HIGHLIGHTS = [
   'Fundos animados: chuva de código, grade neon e mais',
   'Cabeçalho com gamertag, conquistas e até 24 jogos',
   'Player da Twitch, do YouTube e widget do Discord',
+  'Serviços com preço: até 30 em cada bloco',
   'Sem o "Criado por LinkLand" e com resumo mensal por e-mail',
 ]
 
 /** O que o Premium soma ao Gamer. */
 export const PREMIUM_HIGHLIGHTS = [
+  'A gente monta a sua página para você',
+  'Serviços com pedido de horário no WhatsApp',
   'Até 10 páginas, com 100 blocos em cada',
   'Templates Gradient, Neon, Pixel, Aurora e Noir',
   'Blocos de Texto, Imagem e Mapa, e seções',
   'Todos os fundos animados, fontes e fundo próprios',
-  'QR Code da página',
-  'Suporte prioritário',
+  'QR Code da página e suporte prioritário',
+]
+
+/** Cartões da home e das páginas por profissão, com a mesma informação resumida. */
+export const HOME_FREE_FEATURES = [
+  '1 página de links publicada, com até 10 blocos',
+  'Pix com botão de copiar',
+  'Até 5 serviços com preço e pedido no WhatsApp',
+  'Templates Minimal, Classic, Dark e Arcade',
+  '11 fundos prontos e combinações de cores em um toque',
+  'Blocos de Link, Social, WhatsApp e E-mail',
+  'Contagem anônima de visitas e cliques',
+]
+export const HOME_PREMIUM_FEATURES = [
+  'A gente monta a sua página para você',
+  'Serviços com pedido de horário no WhatsApp',
+  'Todos os templates e fundos, inclusive os animados',
+  'Blocos de Texto, Imagem e Mapa, e fontes à sua escolha',
+  'Até 10 páginas e 100 blocos por página',
+  'QR Code da sua página para divulgar offline',
+  'Resumo mensal por e-mail e página sem "Criado por LinkLand"',
 ]
 
 /** Valor de um plano na comparação: incluso, não incluso ou um limite. */
@@ -96,6 +119,9 @@ export const PLAN_COMPARISON: { title: string, rows: PlanComparisonRow[] }[] = [
     title: 'Blocos',
     rows: [
       { label: 'Link, Social, WhatsApp e E-mail', free: true, gamer: true, premium: true },
+      { label: 'Pix, com botão de copiar', free: true, gamer: true, premium: true },
+      { label: 'Serviços com preço e pedido no WhatsApp', free: '5 na página', gamer: '30 por bloco', premium: '30 por bloco' },
+      { label: 'Pedido de horário, com dia e período', free: false, gamer: false, premium: true },
       { label: 'Texto, Imagem e Mapa', free: false, gamer: false, premium: true },
     ],
   },
@@ -112,6 +138,7 @@ export const PLAN_COMPARISON: { title: string, rows: PlanComparisonRow[] }[] = [
   {
     title: 'Personalização',
     rows: [
+      { label: 'Modelos prontos por área', free: true, gamer: true, premium: true },
       { label: 'Combinações de cores prontas e formato da foto', free: true, gamer: true, premium: true },
       { label: 'Fundos prontos', free: '11', gamer: '15', premium: '19' },
       { label: 'Fundos animados', free: false, gamer: '4', premium: '8' },
@@ -128,6 +155,7 @@ export const PLAN_COMPARISON: { title: string, rows: PlanComparisonRow[] }[] = [
       { label: 'Resumo mensal de visitas e cliques por e-mail', free: false, gamer: true, premium: true },
       { label: 'SEO com título, descrição e prévia ao compartilhar', free: true, gamer: true, premium: true },
       { label: 'Novos recursos em primeira mão', free: false, gamer: false, premium: true },
+      { label: 'A gente monta a sua página para você', free: false, gamer: false, premium: true },
       { label: 'Suporte prioritário', free: false, gamer: false, premium: true },
     ],
   },

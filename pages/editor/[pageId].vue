@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { LookFilter } from '~/utils/looks'
+import type { Look } from '~/utils/paidLook'
+import type { Profession } from '~/utils/professions'
 import type { Block, GamerProfile, ID, PageKind, PageProgress, PageTab, PublicBlock } from '~/types/api'
 
 definePageMeta({ middleware: 'auth' })
@@ -169,6 +171,8 @@ onMounted(async () => {
     editorTab.value = 'look'
     await navigateTo({ path: route.path }, { replace: true })
     await afterPayment(payment)
+  } else if (professionById(route.query.modelo)) {
+    await tryModel(professionById(route.query.modelo)!)
   } else if (draftState.value !== 'none') {
     toast.add({
       title: 'Recuperamos o visual que você estava montando',
@@ -178,6 +182,21 @@ onMounted(async () => {
     })
   }
 })
+
+/** Veio do cadastro para ver a versão Premium do modelo da área. É só rascunho. */
+async function tryModel(profession: Profession): Promise<void> {
+  editorTab.value = 'look'
+  lookFilter.value = 'professions'
+  await navigateTo({ path: route.path }, { replace: true })
+  lookDraft.step()
+  lookDraft.set(applyProfession(theme.value, profession.premium))
+  toast.add({
+    title: `Versão Premium para ${profession.name}`,
+    description: 'É uma prévia: nada muda na sua página até você salvar. Para voltar, toque em Desfazer.',
+    color: 'info',
+    duration: 8000,
+  })
+}
 
 /** Volta do pagamento: espera o plano ser ativado e salva o visual que ficou guardado. */
 async function afterPayment(payment: string): Promise<void> {
@@ -366,10 +385,30 @@ async function togglePublish(value: boolean): Promise<void> {
 // ---- Blocos ----
 const blockModalOpen = ref(false)
 const editingBlock = ref<Block | null>(null)
+const serviceNames = ref<string[]>([])
 
 function addBlock(): void {
   editingBlock.value = null
+  serviceNames.value = []
   blockModalOpen.value = true
+}
+// ---- Modelos por área ----
+const look = computed({
+  get: () => lookDraft.look.value,
+  set: (next: Look) => {
+    lookDraft.step()
+    lookDraft.set(next)
+  },
+})
+const hasServices = computed(() => blocks.value.some((b) => b.type === 'services'))
+const pagePhone = computed(() => {
+  const found = blocks.value.find((b) => b.type === 'whatsapp')
+  return found?.type === 'whatsapp' ? found.config.phone : ''
+})
+/** Abre o bloco já preenchido: nada entra na página antes de a pessoa conferir. */
+function startServices(profession: Profession): void {
+  addBlock()
+  serviceNames.value = profession.services
 }
 function editBlock(block: Block): void {
   editingBlock.value = block
@@ -737,13 +776,26 @@ async function copyPublicUrl(): Promise<void> {
               <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-smartphone" block @click="mobileTab = 'preview'">
                 Ver tudo
               </UButton>
-              <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-undo-2" block :disabled="!lookDraft.history.value.length" @click="lookDraft.undo()">
+              <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-undo-2" block class="max-[359px]:px-1 max-[359px]:text-xs" :disabled="!lookDraft.history.value.length" @click="lookDraft.undo()">
                 Desfazer
               </UButton>
             </div>
           </div>
 
           <LookFilterBar v-model="lookFilter" />
+
+          <UCard v-if="lookFilter === 'professions' || lookFilter === 'all'">
+            <template #header>
+              <div class="flex items-center gap-2">
+                <UIcon name="i-lucide-briefcase-business" class="size-4 text-gray-500" aria-hidden="true" />
+                <h2 class="font-display font-semibold">Modelos por área</h2>
+              </div>
+              <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
+                Toque na sua área e veja como fica. Seus textos e links não mudam.
+              </p>
+            </template>
+            <ProfessionPicker v-model="look" :has-services="hasServices" @services="startServices" />
+          </UCard>
 
           <TemplatePicker v-model="template" v-model:filter="lookFilter" :page-kind="kind" @step="lookDraft.step()" />
 
@@ -848,7 +900,7 @@ async function copyPublicUrl(): Promise<void> {
     <Transition name="save-bar">
       <div
         v-if="isDirty"
-        class="fixed bottom-4 left-3 right-3 z-50 flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-xl dark:border-gray-700 dark:bg-gray-900 sm:left-1/2 sm:right-auto sm:bottom-6 sm:w-auto sm:-translate-x-1/2"
+        class="fixed bottom-4 left-3 right-3 z-50 flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-xl max-[359px]:gap-2 max-[359px]:px-2.5 dark:border-gray-700 dark:bg-gray-900 sm:left-1/2 sm:right-auto sm:bottom-6 sm:w-auto sm:-translate-x-1/2"
       >
         <UIcon name="i-lucide-circle-dot" class="size-3.5 shrink-0 text-amber-500" />
         <span class="flex-1 text-sm text-gray-600 dark:text-gray-300 sm:flex-none">Alterações não salvas</span>
@@ -892,6 +944,8 @@ async function copyPublicUrl(): Promise<void> {
       :next-position="activeBlocks.length"
       :tab-id="activeTabId"
       :page-kind="kind"
+      :service-names="serviceNames"
+      :phone="pagePhone"
       @saved="onBlockSaved"
     />
 

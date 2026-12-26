@@ -1,91 +1,115 @@
 import type { GameItem, GamePlatform, GamerProfile, PageProgress, PublicBlock, Theme } from '~/types/api'
+import { applyKit, KITS } from './kits'
+import type { PlanId } from './looks'
+import { applyProfession, DEMO_PHONE, professionById, professionDemoBlocks, type Profession } from './professions'
 
-/** Páginas fictícias da vitrine: mostram os templates reais funcionando. */
+/**
+ * Páginas fictícias da vitrine: mostram os templates reais funcionando. Nomes, jogos e
+ * preços são inventados, e as fotos são desenhos nossos (public/demo).
+ */
 export interface DemoPage {
+  id: string
   template: string
+  /** Texto do botão que escolhe o exemplo. */
   name: string
+  /** O plano mais barato que faz esta página (conferido em e2e/professions.spec.ts). */
+  plan: PlanId
   title: string
   bio: string
+  avatarUrl?: string
   blocks: PublicBlock[]
   theme?: Theme
   profileMeta?: GamerProfile
   progress?: PageProgress
 }
 
-function demoBlocks(links: string[], networks: string[]): PublicBlock[] {
+function kit(id: string, extra: Theme = {}): Theme {
+  return applyKit(extra, KITS.find((k) => k.id === id)!)
+}
+
+/** Código que não existe em banco nenhum: a vitrine nunca recebe pagamento. */
+const DEMO_PIX = { kind: 'random' as const, value: 'exemplo', name: 'Exemplo', code: 'EXEMPLO-SEM-VALOR' }
+
+function demoBlocks(networks: string[], blocks: Omit<PublicBlock, 'position'>[]): PublicBlock[] {
   return [
-    ...networks.map((network, position) => ({
-      type: 'social' as const,
-      position,
-      config: { network, url: '#' },
-    })),
-    ...links.map((label, i) => ({
-      type: 'link' as const,
-      position: networks.length + i,
-      config: { label, url: '#' },
-    })),
-  ]
+    ...networks.map((network) => ({ type: 'social', config: { network, url: '#' } })),
+    ...blocks,
+  ].map((block, position) => ({ ...block, position }) as PublicBlock)
+}
+const link = (label: string, icon?: string) => ({ type: 'link' as const, config: { label, url: '#', icon } })
+
+/** A página de demonstração de uma área, na versão grátis ou na Premium. */
+export function professionDemo(p: Profession, version: 'free' | 'premium', theme: Theme = {}): DemoPage {
+  return {
+    id: `${p.id}-${version}`,
+    name: version === 'free' ? 'Versão grátis' : 'Versão Premium',
+    plan: version,
+    title: p.demo.title,
+    bio: p.demo.bio,
+    avatarUrl: p.demo.avatar,
+    blocks: professionDemoBlocks(p, version === 'premium'),
+    ...applyProfession(version === 'premium' ? { ...theme, hide_branding: true } : theme, p[version]),
+  }
+}
+function area(id: string, version: 'free' | 'premium', name: string, theme?: Theme): DemoPage {
+  return { ...professionDemo(professionById(id)!, version, theme), name }
 }
 
 /** A vitrine abre no segundo item (ver `start`), com os vizinhos ao lado. */
 export const DEMO_PAGES: DemoPage[] = [
+  area('barbearia', 'premium', 'Barbearia'),
+  area('salao-de-beleza', 'premium', 'Salão'),
   {
+    id: 'cafe',
     template: 'classic',
-    name: 'Classic',
+    name: 'Café',
+    plan: 'free',
     title: 'Café Aurora',
-    bio: 'Torra própria e pão de fermentação natural, no centro de Curitiba.',
-    blocks: demoBlocks(['Cardápio do dia', 'Reservar uma mesa', 'Como chegar'], ['instagram', 'whatsapp']),
+    bio: 'Torra própria e pão de fermentação natural.',
+    avatarUrl: '/demo/cafe.svg',
+    theme: kit('pessego', { avatar_shape: 'cover' }),
+    blocks: demoBlocks(['instagram', 'facebook'], [
+      { type: 'services', config: { title: 'Hoje na vitrine', phone: DEMO_PHONE, items: [{ name: 'Café coado', price: 900 }, { name: 'Pão na chapa', price: 1200 }] } },
+      link('Como chegar', 'i-lucide-map-pin'),
+    ]),
+  },
+  area('academia-e-personal', 'premium', 'Academia'),
+  {
+    id: 'confeitaria-pix',
+    template: 'classic',
+    name: 'Doceria',
+    plan: 'free',
+    title: 'Doce Canela',
+    bio: 'Bolos e doces por encomenda, feitos no dia.',
+    avatarUrl: '/demo/confeitaria.svg',
+    theme: kit('doce', { avatar_shape: 'circle' }),
+    blocks: demoBlocks(['instagram', 'whatsapp'], [
+      { type: 'services', config: { title: 'Cardápio', phone: DEMO_PHONE, items: [{ name: 'Bolo de pote', price: 1290 }, { name: 'Torta de limão', price: 8500 }] } },
+      { type: 'pix', config: { ...DEMO_PIX, label: 'Sinal da encomenda' } },
+    ]),
   },
   {
-    template: 'minimal',
-    name: 'Minimal',
-    title: 'Dra. Marina Rocha',
-    bio: 'Nutricionista. Atendimento on-line para todo o Brasil.',
-    blocks: demoBlocks(['Agendar consulta', 'Receitas gratuitas', 'Depoimentos'], ['instagram', 'whatsapp']),
-    theme: { button_color: '#6f3ce0', button_text_color: '#ffffff' },
-  },
-  {
-    template: 'dark',
-    name: 'Dark',
-    title: 'Rafa Souza',
-    bio: 'Desenvolvedor. Escrevo sobre código e carreira.',
-    blocks: demoBlocks(['Artigos', 'Projetos open source', 'Mentoria'], ['github', 'linkedin', 'x']),
-  },
-  {
-    template: 'gradient',
-    name: 'Gradient',
-    title: 'Joana Cria',
-    bio: 'Designer e criadora de conteúdo.',
-    blocks: demoBlocks(['Meu portfólio', 'Curso de Canva', 'Newsletter semanal'], ['instagram', 'tiktok', 'linkedin']),
-  },
-  {
+    id: 'musica',
     template: 'neon',
-    name: 'Neon',
+    name: 'Música',
+    plan: 'premium',
     title: 'Kai Beats',
     bio: 'Produtor musical. Lançamento novo toda sexta.',
-    blocks: demoBlocks(['Ouvir o novo single', 'Beats à venda', 'Agenda de shows'], ['spotify', 'instagram', 'youtube']),
+    avatarUrl: '/demo/musica.svg',
+    theme: kit('violeta', { avatar_shape: 'square' }),
+    blocks: demoBlocks(['spotify', 'instagram', 'youtube'], [link('Ouvir o novo single', 'i-simple-icons-spotify'), link('Beats à venda', 'i-lucide-shopping-bag'), link('Agenda de shows', 'i-lucide-calendar')]),
   },
   {
-    template: 'pixel',
-    name: 'Pixel',
-    title: 'PixelKid',
-    bio: 'Speedruns e jogos retrô, ao vivo de terça a sábado.',
-    blocks: demoBlocks(['Live na Twitch', 'Servidor no Discord', 'Meus recordes'], ['twitch', 'discord', 'youtube']),
+    id: 'criadora',
+    template: 'gradient',
+    name: 'Criadora',
+    plan: 'premium',
+    title: 'Joana Cria',
+    bio: 'Designer e criadora de conteúdo.',
+    avatarUrl: '/demo/criadora.svg',
+    blocks: demoBlocks(['instagram', 'tiktok', 'linkedin'], [link('Meu portfólio', 'i-lucide-briefcase'), link('Curso de design', 'i-lucide-graduation-cap'), link('Newsletter semanal', 'i-lucide-mail')]),
   },
-  {
-    template: 'aurora',
-    name: 'Aurora',
-    title: 'Lia Martins',
-    bio: 'Maquiadora e criadora de conteúdo de beleza.',
-    blocks: demoBlocks(['Agendar maquiagem', 'Meus produtos favoritos', 'Curso de automaquiagem'], ['instagram', 'tiktok', 'youtube']),
-  },
-  {
-    template: 'noir',
-    name: 'Noir',
-    title: 'Atelier Ventura',
-    bio: 'Alfaiataria sob medida desde 1998.',
-    blocks: demoBlocks(['Agendar prova', 'Coleção atual', 'Onde estamos'], ['instagram', 'whatsapp']),
-  },
+  area('consultorio', 'free', 'Consultório'),
 ]
 
 function gamerBlocks(
@@ -117,11 +141,14 @@ function gamerBlocks(
 /** Vitrine da home gamer: nomes e jogos fictícios, para não sugerir parceria. */
 export const GAMER_DEMO_PAGES: DemoPage[] = [
   {
+    id: 'arcade',
     template: 'arcade',
+    plan: 'free',
+    avatarUrl: '/demo/luna.svg',
     name: 'Arcade',
     title: 'Luna Ferraz',
     bio: 'Jogo de luta toda quarta, torneio todo sábado.',
-    theme: { show_level: true },
+    theme: { show_level: true, background_type: 'preset', background_preset: 'arena' },
     progress: { level: 12, xp: 5230, level_xp: 3730, next_level_xp: 5690 },
     profileMeta: { gamertag: 'lunaf', region: 'Recife' },
     blocks: gamerBlocks(
@@ -131,11 +158,14 @@ export const GAMER_DEMO_PAGES: DemoPage[] = [
     ),
   },
   {
+    id: 'hud',
     template: 'hud',
+    plan: 'gamer',
+    avatarUrl: '/demo/vitor.svg',
     name: 'HUD',
     title: 'Vitor Maia',
     bio: 'IGL em tempo integral. Procurando equipe para o split.',
-    theme: { show_level: true },
+    theme: { show_level: true, background_type: 'preset', background_preset: 'hiperespaco' },
     progress: { level: 24, xp: 15200, level_xp: 14260, next_level_xp: 16250 },
     profileMeta: { gamertag: 'vmaia', main_game: 'Tático 5v5', looking_for_group: true },
     blocks: gamerBlocks(
@@ -145,10 +175,14 @@ export const GAMER_DEMO_PAGES: DemoPage[] = [
     ),
   },
   {
+    id: 'esports',
     template: 'esports',
+    plan: 'gamer',
+    avatarUrl: '/demo/trovao.svg',
     name: 'Esports',
     title: 'Time Trovão',
     bio: 'Equipe amadora de Curitiba. Treino aberto às terças.',
+    theme: { background_type: 'preset', background_preset: 'brasas' },
     blocks: gamerBlocks(
       [['discord', 'time_trovao']],
       [{ name: 'MOBA Legends', rank: 'Diamante' }, { name: 'Battle Zone', rank: 'Top 500' }, { name: 'Rocket Ball', hours: 900 }],
@@ -156,7 +190,10 @@ export const GAMER_DEMO_PAGES: DemoPage[] = [
     ),
   },
   {
+    id: 'cozy',
     template: 'cozy',
+    plan: 'gamer',
+    avatarUrl: '/demo/raposa.svg',
     name: 'Cozy',
     title: 'Bia Campos',
     bio: 'Fazendinhas, chá e lives tranquilas no fim de tarde.',
@@ -170,11 +207,15 @@ export const GAMER_DEMO_PAGES: DemoPage[] = [
     ),
   },
   {
+    id: 'terminal',
     template: 'terminal',
+    plan: 'gamer',
+    avatarUrl: '/demo/robo.svg',
     name: 'Terminal',
     title: 'Theo Dev',
     bio: 'Programo jogos indie e faço live de game jam.',
     profileMeta: { gamertag: 'theodev', main_game: 'Game jam' },
+    theme: { background_type: 'preset', background_preset: 'chuva-codigo' },
     blocks: gamerBlocks(
       [['steam', 'theodev']],
       [{ name: 'Bit Runner', hours: 410 }, { name: 'Code Dungeon', rank: 'Top 100' }, { name: 'Orbital', hours: 120 }],
@@ -182,7 +223,10 @@ export const GAMER_DEMO_PAGES: DemoPage[] = [
     ),
   },
   {
+    id: 'quest',
     template: 'quest',
+    plan: 'gamer',
+    avatarUrl: '/demo/mago.svg',
     name: 'Quest',
     title: 'Mago Rúbio',
     bio: 'Mestre de RPG de mesa e de MMO. Campanha nova toda lua cheia.',
@@ -196,10 +240,14 @@ export const GAMER_DEMO_PAGES: DemoPage[] = [
     ),
   },
   {
+    id: 'pixel',
     template: 'pixel',
+    plan: 'premium',
+    avatarUrl: '/demo/retro.svg',
     name: 'Pixel',
     title: 'PixelKid',
     bio: 'Speedruns e jogos retrô, ao vivo de terça a sábado.',
+    theme: { background_type: 'preset', background_preset: 'grade-neon' },
     blocks: gamerBlocks(
       [['steam', 'pixelkid']],
       [{ name: 'Castelo 8-bit', rank: 'Recorde BR' }, { name: 'Salto Lunar', hours: 300 }, { name: 'Mina Sem Fim', hours: 260 }],

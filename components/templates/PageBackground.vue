@@ -15,6 +15,9 @@ const art = computed(() => BACKGROUND_ART[props.preset] ?? {})
 const canvas = ref<HTMLCanvasElement | null>(null)
 const ready = ref(false)
 
+/** A vitrine do site congela os celulares de trás. Fora dela, nunca está ligado. */
+const frozen = inject<Ref<boolean>>('lp-still', ref(false))
+
 let painter: Painter | null = null
 let frame = 0
 let last = 0
@@ -54,7 +57,7 @@ function tick(now: number): void {
 }
 
 function play(): void {
-  if (!frame && painter && !still && visible && !document.hidden) frame = requestAnimationFrame(tick)
+  if (!frame && painter && !still && !frozen.value && visible && !document.hidden) frame = requestAnimationFrame(tick)
 }
 function pause(): void {
   cancelAnimationFrame(frame)
@@ -122,6 +125,8 @@ function stop(): void {
   resizer?.disconnect()
   document.removeEventListener('visibilitychange', onVisibility)
 }
+
+watch(frozen, (value) => (value ? pause() : play()))
 
 onMounted(start)
 onBeforeUnmount(stop)

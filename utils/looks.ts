@@ -6,7 +6,7 @@ import type { Template } from '~/types/api'
  * TEMPLATE_ALSO abaixo). Categoria nova = uma linha em LOOK_CATEGORIES.
  */
 export type PlanId = 'free' | 'gamer' | 'premium'
-export type LookCategory = 'standard' | 'premium' | 'gamer'
+export type LookCategory = 'standard' | 'professions' | 'premium' | 'gamer'
 /** O que o filtro mostra: uma categoria ou tudo junto. */
 export type LookFilter = LookCategory | 'all'
 
@@ -18,6 +18,7 @@ export interface LookItem {
 /** Na ordem em que aparecem e em que o botão do fim da seção avança. */
 export const LOOK_CATEGORIES: { id: LookCategory, label: string, next: string }[] = [
   { id: 'standard', label: 'Padrão', next: 'Ver padrões' },
+  { id: 'professions', label: 'Profissões', next: 'Ver profissões' },
   { id: 'premium', label: 'Premium', next: 'Ver Premium' },
   { id: 'gamer', label: 'Gamer', next: 'Ver Gamer' },
 ]
@@ -27,6 +28,13 @@ const HOME: Record<PlanId, LookCategory> = { free: 'standard', premium: 'premium
 /** Temas que também aparecem fora da categoria do plano deles. */
 const TEMPLATE_ALSO: Record<string, LookCategory[]> = {
   arcade: ['gamer'],
+  minimal: ['professions'],
+  classic: ['professions'],
+  dark: ['professions'],
+  aurora: ['professions'],
+  neon: ['professions'],
+  gradient: ['professions'],
+  noir: ['professions'],
 }
 
 export function templateLook(t: Pick<Template, 'id' | 'plan' | 'premium'>): LookItem {

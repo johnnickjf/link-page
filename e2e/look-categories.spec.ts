@@ -4,7 +4,7 @@ import { KITS, kitLook } from '../utils/kits'
 import { LOOK_CATEGORIES, matchesLook, type LookCategory } from '../utils/looks'
 import { expect, login, skipOnboarding, test } from './fixtures'
 
-/** Aba Visual separada por categoria (Padrão, Premium, Gamer). É só filtro. */
+/** Aba Visual separada por categoria (Padrão, Profissões, Premium, Gamer). É só filtro. */
 
 async function openLook(page: Page, email: string) {
   await skipOnboarding(page)
@@ -59,7 +59,7 @@ test('trocar a categoria filtra temas, combinações e fundos, e dá para ver tu
 test('o botão do fim da seção passa por todas as categorias sem tirar a pessoa do lugar', async ({ page }) => {
   await openLook(page, 'free@example.com')
   const section = page.locator('[data-look-section]').filter({ hasText: 'Do tema' })
-  for (const label of ['Ver Premium', 'Ver Gamer', 'Ver padrões']) {
+  for (const label of ['Ver profissões', 'Ver Premium', 'Ver Gamer', 'Ver padrões']) {
     const next = section.getByTestId('look-next')
     await expect(next).toHaveText(label)
     await next.click()

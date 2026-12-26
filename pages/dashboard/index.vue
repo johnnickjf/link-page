@@ -255,8 +255,9 @@ async function confirmDelete(): Promise<void> {
           <div>
             <p class="font-semibold text-gray-950 dark:text-white">Desbloqueie o LinkLand Premium</p>
             <p class="mt-1 text-sm text-gray-700 dark:text-gray-200">
-              Templates exclusivos, fontes, QR Code, blocos de texto e imagem — tudo por
-              <strong class="text-gray-950 dark:text-white">R$19,90/mês</strong>.
+              A gente monta a sua página, com pedido de horário, fundos animados e QR Code, por
+              <strong class="text-gray-950 dark:text-white">R${{ brl(PREMIUM_PRICE_MONTHLY) }}/mês</strong>.
+              Cancele quando quiser.
             </p>
           </div>
         </div>
@@ -280,6 +281,15 @@ async function confirmDelete(): Promise<void> {
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ usageText }}</p>
           </template>
         </div>
+        <UButton
+          v-if="auth.user?.plan === 'premium'"
+          to="/support?assunto=montar"
+          variant="subtle"
+          icon="i-lucide-wand-sparkles"
+          class="min-h-10"
+        >
+          A gente monta a sua página
+        </UButton>
         <div v-if="maxPages !== null" class="w-full sm:w-56">
           <UProgress
             :model-value="Math.min(usedPages, maxPages)"

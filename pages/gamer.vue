@@ -63,12 +63,17 @@ const faqs = [
   {
     label: 'O perfil gamer é grátis?',
     content:
-      'Sim. No plano Free você usa IDs de jogo, lista até 3 jogos, escolhe o tema Arcade, usa os fundos prontos e acompanha nível e XP. O plano Gamer soma os outros temas, fundos animados, conquistas, player de stream e cabeçalho com gamertag.',
+      'Sim. No plano Free você usa IDs de jogo, lista até 3 jogos, escolhe o tema Arcade, usa os fundos prontos e acompanha nível e XP. O plano Gamer soma os outros temas, fundos animados, conquistas, player de stream, cabeçalho com gamertag, página sem "Criado por LinkLand" e um resumo mensal de visitas e cliques por e-mail.',
   },
   {
     label: 'Como funciona o nível?',
     content:
       'Sua página ganha 1 XP por visitante no dia e 2 XP por clique em um link, com um teto diário para o número valer de verdade. Suas próprias visitas não contam. Mostrar o nível na página é opcional.',
+  },
+  {
+    label: 'Posso experimentar um tema pago antes de assinar?',
+    content:
+      'Sim. No editor, toque em qualquer tema ou fundo animado e veja na sua página, com seus jogos. Nada muda para quem visita até você salvar, e só então o plano é necessário.',
   },
   {
     label: 'O player da Twitch deixa a página lenta?',
@@ -191,7 +196,7 @@ useHead({
 
             <div v-reveal="60" class="stage-bg overflow-hidden rounded-3xl p-7 lg:col-span-3">
               <h3 class="font-headline text-2xl font-semibold">Temas feitos para isso</h3>
-              <p class="mt-2 leading-relaxed text-white/95">Do fliperama à fazendinha: escolha o clima do seu perfil. E, por trás, um fundo que se mexe: chuva de código, grade neon, hiperespaço ou brasas.</p>
+              <p class="mt-2 leading-relaxed text-white/95">Do fliperama à fazendinha: escolha o clima do seu perfil. E, por trás, um fundo que se mexe: chuva de código, grade neon, hiperespaço ou brasas. Experimente todos antes de assinar.</p>
               <ul class="mt-5 grid grid-cols-3 gap-2.5" aria-hidden="true">
                 <li v-for="t in THEMES" :key="t.name">
                   <div class="flex h-20 flex-col justify-end gap-1 rounded-xl p-2" :style="{ background: t.bg, boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 0.12)' }">

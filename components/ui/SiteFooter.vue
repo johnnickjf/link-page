@@ -24,6 +24,11 @@
                   </NuxtLink>
                 </li>
             <li>
+              <NuxtLink to="/para/negocios" class="transition hover:text-gray-900 dark:hover:text-gray-100">
+                Para negócios
+              </NuxtLink>
+            </li>
+            <li>
               <NuxtLink to="/gamer" class="transition hover:text-gray-900 dark:hover:text-gray-100">
                 Para gamers
               </NuxtLink>

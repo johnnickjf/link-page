@@ -227,7 +227,7 @@ test('cartões do mesmo tamanho, com os botões alinhados', async ({ page }, tes
   expect((await box('buy-gamer')).y).toBe((await box('buy-premium')).y)
 
   for (const id of ['plan-free', 'plan-premium', 'plan-gamer']) {
-    await expect(page.getByTestId(id).getByRole('listitem')).toHaveCount(6)
+    await expect(page.getByTestId(id).getByRole('listitem')).toHaveCount(7)
   }
 })
 
@@ -277,7 +277,7 @@ test('home: comparação completa dos planos abre sob demanda', async ({ page })
   await expect(table.getByRole('columnheader', { name: 'Premium', exact: true })).toHaveClass(/bg-primary-100/)
   const missing = (plan: string) => table.locator(`td[data-plan="${plan}"]`, { hasText: 'Não incluso' }).count()
   expect(await missing('premium')).toBe(0)
-  expect(await missing('gamer')).toBe(8)
+  expect(await missing('gamer')).toBe(10)
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBe(0)

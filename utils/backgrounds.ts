@@ -28,13 +28,13 @@ export interface BackgroundPreset {
 }
 
 export const BACKGROUND_PRESETS: BackgroundPreset[] = [
-  { id: 'bolinhas', name: 'Bolinhas', plan: 'free', animated: false, tone: 'light', base: '#fcf6ea', ink: '#2a2030', muted: '#554a57', surface: '#ffffff' },
-  { id: 'confete', name: 'Confete', plan: 'free', animated: false, tone: 'light', base: '#fff9fc', ink: '#2b1838', muted: '#5a4867', surface: '#ffffff' },
+  { id: 'bolinhas', name: 'Bolinhas', plan: 'free', also: ['professions'], animated: false, tone: 'light', base: '#fcf6ea', ink: '#2a2030', muted: '#554a57', surface: '#ffffff' },
+  { id: 'confete', name: 'Confete', plan: 'free', also: ['professions'], animated: false, tone: 'light', base: '#fff9fc', ink: '#2b1838', muted: '#5a4867', surface: '#ffffff' },
   { id: 'ondas', name: 'Ondas', plan: 'free', animated: false, tone: 'light', base: '#eef9fa', ink: '#0b3440', muted: '#24515d', surface: '#ffffff' },
-  { id: 'geometrico', name: 'Geométrico', plan: 'free', animated: false, tone: 'light', base: '#f7f2ff', ink: '#2a1650', muted: '#53407a', surface: '#ffffff' },
-  { id: 'relevo', name: 'Relevo', plan: 'free', animated: false, tone: 'light', base: '#eff5ec', ink: '#1c3324', muted: '#435a4a', surface: '#ffffff' },
-  { id: 'executivo', name: 'Executivo', plan: 'free', animated: false, tone: 'dark', base: '#0f1b30', ink: '#f4f7fc', muted: '#b9c5d9', surface: '#1a2943' },
-  { id: 'carbono', name: 'Carbono', plan: 'free', also: ['gamer'], animated: false, tone: 'dark', base: '#141518', ink: '#f7f7f8', muted: '#bcbdc4', surface: '#24262b' },
+  { id: 'geometrico', name: 'Geométrico', plan: 'free', also: ['professions'], animated: false, tone: 'light', base: '#f7f2ff', ink: '#2a1650', muted: '#53407a', surface: '#ffffff' },
+  { id: 'relevo', name: 'Relevo', plan: 'free', also: ['professions'], animated: false, tone: 'light', base: '#eff5ec', ink: '#1c3324', muted: '#435a4a', surface: '#ffffff' },
+  { id: 'executivo', name: 'Executivo', plan: 'free', also: ['professions'], animated: false, tone: 'dark', base: '#0f1b30', ink: '#f4f7fc', muted: '#b9c5d9', surface: '#1a2943' },
+  { id: 'carbono', name: 'Carbono', plan: 'free', also: ['professions', 'gamer'], animated: false, tone: 'dark', base: '#141518', ink: '#f7f7f8', muted: '#bcbdc4', surface: '#24262b' },
   { id: 'por-do-sol', name: 'Pôr do sol', plan: 'free', animated: false, tone: 'dark', base: '#7a2a63', ink: '#fff8f1', muted: '#fde0d3', surface: '#4a1a52' },
   { id: 'noite', name: 'Noite estrelada', plan: 'free', also: ['gamer'], animated: false, tone: 'dark', base: '#0c1233', ink: '#f5f6ff', muted: '#bfc6ea', surface: '#1a2252' },
   { id: 'codigo', name: 'Código', plan: 'free', also: ['gamer'], animated: false, tone: 'dark', base: '#030a06', ink: '#dcffe8', muted: '#9fdcb5', surface: '#0c1f14' },
@@ -45,10 +45,10 @@ export const BACKGROUND_PRESETS: BackgroundPreset[] = [
   { id: 'hiperespaco', name: 'Hiperespaço', plan: 'gamer', animated: true, tone: 'dark', base: '#04050f', ink: '#ffffff', muted: '#c3c9ea', surface: '#151a38' },
   { id: 'brasas', name: 'Brasas', plan: 'gamer', animated: true, tone: 'dark', base: '#140705', ink: '#fff6ee', muted: '#eac9b6', surface: '#33150d' },
 
-  { id: 'aurora-viva', name: 'Aurora viva', plan: 'premium', animated: true, tone: 'dark', base: '#071021', ink: '#f6fbff', muted: '#dbe7f5', surface: '#14243d' },
-  { id: 'mare', name: 'Maré', plan: 'premium', animated: true, tone: 'light', base: '#eaf7fc', ink: '#08303f', muted: '#1f4c5c', surface: '#ffffff' },
-  { id: 'bolhas', name: 'Bolhas', plan: 'premium', animated: true, tone: 'light', base: '#fdeef7', ink: '#3a1547', muted: '#64406f', surface: '#ffffff' },
-  { id: 'conexoes', name: 'Conexões', plan: 'premium', animated: true, tone: 'dark', base: '#0a1322', ink: '#f3f8ff', muted: '#b4c4dc', surface: '#16243a' },
+  { id: 'aurora-viva', name: 'Aurora viva', plan: 'premium', also: ['professions'], animated: true, tone: 'dark', base: '#071021', ink: '#f6fbff', muted: '#dbe7f5', surface: '#14243d' },
+  { id: 'mare', name: 'Maré', plan: 'premium', also: ['professions'], animated: true, tone: 'light', base: '#eaf7fc', ink: '#08303f', muted: '#1f4c5c', surface: '#ffffff' },
+  { id: 'bolhas', name: 'Bolhas', plan: 'premium', also: ['professions'], animated: true, tone: 'light', base: '#fdeef7', ink: '#3a1547', muted: '#64406f', surface: '#ffffff' },
+  { id: 'conexoes', name: 'Conexões', plan: 'premium', also: ['professions'], animated: true, tone: 'dark', base: '#0a1322', ink: '#f3f8ff', muted: '#b4c4dc', surface: '#16243a' },
 ]
 
 const BY_ID = new Map(BACKGROUND_PRESETS.map((b) => [b.id, b]))
