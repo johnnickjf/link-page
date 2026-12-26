@@ -1,0 +1,275 @@
+import type { APIRequestContext, Page } from '@playwright/test'
+import { BACKGROUND_PRESETS } from '../utils/backgrounds'
+import { applyKit, KITS } from '../utils/kits'
+import { API, PASSWORD, TEMPLATES, disableTracking, expect, login, settle, skipOnboarding, test } from './fixtures'
+
+/** Fundos prontos, combinações de cores e formato da foto. */
+
+async function auth(request: APIRequestContext, email: string, ip: string) {
+  const res = await request.post(`${API}/auth/token`, {
+    form: { username: email, password: PASSWORD },
+    headers: { 'X-Forwarded-For': ip },
+  })
+  expect(res.status()).toBe(200)
+  return { Authorization: `Bearer ${(await res.json()).access_token}` }
+}
+
+async function pageId(request: APIRequestContext, headers: Record<string, string>, slug: string): Promise<string> {
+  const pages = await (await request.get(`${API}/page?limit=100`, { headers })).json()
+  return pages.find((p: { slug: string }) => p.slug === slug).id
+}
+
+function luminance(rgb: number[]): number {
+  const [r, g, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+function ratio(a: number[], b: number[]): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi! + 0.05) / (lo! + 0.05)
+}
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+
+// ---- Catálogo ----
+
+test('fundos: o catálogo do site é o mesmo do backend', async ({ request }) => {
+  const api = await (await request.get(`${API}/template/backgrounds`)).json()
+  const pick = (b: { id: string; name: string; plan: string; animated: boolean }) => [b.id, b.name, b.plan, b.animated]
+  expect(BACKGROUND_PRESETS.map(pick)).toEqual(api.map(pick))
+})
+
+// ---- Fundos ----
+
+for (const preset of BACKGROUND_PRESETS) {
+  test(`visual: fundo ${preset.id}`, async ({ page, consoleErrors }) => {
+    await disableTracking(page)
+    // Os animados sorteiam a posição das partículas: aqui o sorteio é sempre o mesmo.
+    await page.addInitScript(() => {
+      let seed = 7
+      Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    })
+    await page.goto(`/bg-${preset.id}`)
+    await settle(page)
+    await expect(page.locator(`[data-background="${preset.id}"]`)).toBeAttached()
+    if (preset.animated) await page.waitForTimeout(500) // o desenho chega depois da página
+    await expect(page).toHaveScreenshot(`bg-${preset.id}.png`)
+
+    // Contraste medido no desenho, sem o conteúdo: título e bio leem em 99% da área.
+    await page.addStyleTag({ content: '.lp-root > *:not(.lp-bg), .lp-root > *:not(.lp-bg) * { visibility: hidden !important }' })
+    const png = (await page.screenshot()).toString('base64')
+    const darkestAndLightest = await page.evaluate(async (data) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${data}`
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      const { data: px } = ctx.getImageData(0, 0, img.width, img.height)
+      const out: number[][] = []
+      for (let i = 0; i < px.length; i += 4 * 97) out.push([px[i]!, px[i + 1]!, px[i + 2]!])
+      return out
+    }, png)
+    for (const [name, color] of [['ink', preset.ink], ['muted', preset.muted]] as const) {
+      const ratios = darkestAndLightest.map((p) => ratio(p, rgb(color))).sort((a, b) => a - b)
+      expect(ratios[Math.floor(ratios.length * 0.01)], `${name} em ${preset.id}`).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(consoleErrors).toEqual([])
+  })
+}
+
+test('fundo animado se mexe, e fica parado para quem pede menos movimento', async ({ page }) => {
+  await disableTracking(page)
+  const shot = () => page.locator('[data-background] canvas').evaluate((c) => (c as HTMLCanvasElement).toDataURL())
+  for (const [motion, moves] of [['reduce', false], ['no-preference', true]] as const) {
+    await page.emulateMedia({ reducedMotion: motion })
+    await page.goto('/bg-hiperespaco')
+    await settle(page)
+    await page.waitForTimeout(600)
+    const before = await shot()
+    expect(before.length).toBeGreaterThan(1000)
+    await page.waitForTimeout(600)
+    expect((await shot()) !== before, `movimento com ${motion}`).toBe(moves)
+  }
+})
+
+test('página sem fundo pronto não baixa o desenho nem ganha marcas novas', async ({ page, request }) => {
+  const html = await (await request.get('/tpl-minimal-themed')).text()
+  for (const mark of ['data-background=', 'lp-has-bg', 'data-avatar=', 'lp-cover']) expect(html).not.toContain(mark)
+  await page.goto('/bg-bolinhas')
+  await expect(page.locator('.lp-has-bg')).toHaveCount(1)
+})
+
+// ---- Combinações ----
+
+for (const template of TEMPLATES) {
+  test(`combinações legíveis no ${template}`, async ({ page, request }, info) => {
+    test.skip(info.project.name !== 'mobile', 'as cores não mudam com o tamanho da tela')
+    await disableTracking(page)
+    const headers = await auth(request, 'looks@example.com', `10.248.1.${TEMPLATES.indexOf(template) + 1}`)
+    const id = await pageId(request, headers, 'look-lab')
+    for (const kit of KITS) {
+      const put = await request.put(`${API}/page/${id}`, { headers, data: { template, theme: applyKit({}, kit) } })
+      expect(put.status()).toBe(200)
+      await page.goto('/look-lab')
+      const colors = await page.evaluate(() => {
+        const color = (el: Element, prop: 'color' | 'backgroundColor') => {
+          const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+          canvas.fillStyle = getComputedStyle(el)[prop]
+          canvas.fillRect(0, 0, 1, 1)
+          return Array.from(canvas.getImageData(0, 0, 1, 1).data)
+        }
+        const link = document.querySelector('.lp-link')!
+        return {
+          title: color(document.querySelector('h1')!, 'color'),
+          social: color(document.querySelector('.lp-social')!, 'color'),
+          buttonText: color(link, 'color'),
+          button: color(link, 'backgroundColor'),
+        }
+      })
+      const base = rgb(BACKGROUND_PRESETS.find((b) => b.id === kit.background)!.base)
+      const where = `${kit.id} no ${template}`
+      expect(colors.button[3], `botão opaco: ${where}`).toBe(255)
+      expect(ratio(colors.buttonText.slice(0, 3), colors.button.slice(0, 3)), `botão: ${where}`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(colors.title.slice(0, 3), base), `título: ${where}`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(colors.social.slice(0, 3), base), `ícones: ${where}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+}
+
+// ---- Foto ----
+
+for (const template of TEMPLATES) {
+  test(`visual: foto de capa no ${template}`, async ({ page, consoleErrors }) => {
+    await disableTracking(page)
+    await page.goto(`/foto-cover-${template}`)
+    await settle(page)
+    await expect(page.getByTestId('page-cover')).toBeVisible()
+    await expect(page).toHaveScreenshot(`foto-cover-${template}.png`)
+    expect(consoleErrors).toEqual([])
+  })
+}
+
+test('foto redonda e quadrada em todos os temas', async ({ page }) => {
+  test.setTimeout(90_000)
+  await disableTracking(page)
+  for (const template of TEMPLATES) {
+    for (const shape of ['circle', 'square'] as const) {
+      await page.goto(`/foto-${shape}-${template}`)
+      const box = await page.locator('.lp-avatar').first().evaluate((el) => {
+        const { width, height } = el.getBoundingClientRect()
+        return { width, height, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius), unit: getComputedStyle(el).borderTopLeftRadius, clip: getComputedStyle(el).clipPath }
+      })
+      const where = `${shape} no ${template}`
+      expect(Math.abs(box.width - box.height), where).toBeLessThan(1)
+      expect(box.clip, where).toBe('none')
+      const round = box.unit.includes('%') ? box.radius >= 50 : box.radius >= box.width / 2 - 1
+      expect(round, where).toBe(shape === 'circle')
+    }
+  }
+})
+
+test('capa sem foto usa a inicial', async ({ page }) => {
+  await page.goto('/foto-cover-vazia')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Capa Vazia')
+  await expect(page.getByTestId('page-cover')).toHaveText('C')
+  await expect(page.locator('.lp-avatar').first()).toBeHidden()
+})
+
+// ---- Editor ----
+
+async function openLook(page: Page, email: string) {
+  await skipOnboarding(page)
+  await login(page, email)
+  await expect(page).toHaveURL(/\/dashboard$/)
+  await page.getByRole('link', { name: /Editar/ }).first().click()
+  await page.getByRole('tab', { name: 'Visual' }).click()
+}
+
+test('Free: três toques deixam a página pronta, e dá para desfazer', async ({ page, consoleErrors }) => {
+  await openLook(page, 'free@example.com')
+  const preview = page.locator('.lp-root').locator('visible=true').first()
+  await expect(preview).not.toHaveClass(/lp-has-bg/)
+
+  await page.locator('[data-kit="doce"]').click()
+  await expect(preview).toHaveClass(/lp-has-bg/)
+  await expect(page.locator('[data-kit="doce"]')).toHaveAttribute('aria-checked', 'true')
+  await page.locator('[data-shape="cover"]').click()
+  await expect(preview).toHaveAttribute('data-avatar', 'cover')
+  await page.locator('[data-background-option="noite"]').click()
+  await expect(preview).toHaveAttribute('data-tone', 'dark')
+
+  const undo = page.getByRole('button', { name: 'Desfazer' }).first()
+  await undo.click()
+  await expect(page.locator('[data-kit="doce"]')).toHaveAttribute('aria-checked', 'true')
+
+  const saved = page.waitForResponse((r) => /\/page\/[^/]+$/.test(r.url()) && r.request().method() === 'PUT')
+  await page.getByRole('button', { name: 'Salvar aparência' }).click()
+  const body = await (await saved).json()
+  expect(body.theme).toMatchObject({ background_type: 'preset', background_preset: 'confete', avatar_shape: 'cover', button_color: '#c2296b' })
+
+  await page.goto('/free-page')
+  await expect(page.locator('[data-background="confete"]')).toBeAttached()
+  await expect(page.getByTestId('page-cover')).toBeVisible()
+
+  // Volta ao original (testes independentes da ordem).
+  await page.goBack()
+  await page.getByRole('tab', { name: 'Visual' }).click()
+  await page.getByTestId('kits').getByRole('radio', { name: 'Original' }).click()
+  await page.locator('[data-shape="default"]').click()
+  const reset = page.waitForResponse((r) => /\/page\/[^/]+$/.test(r.url()) && r.request().method() === 'PUT')
+  await page.getByRole('button', { name: 'Salvar aparência' }).click()
+  expect((await (await reset).json()).theme ?? {}).not.toHaveProperty('background_type')
+  expect(consoleErrors).toEqual([])
+})
+
+test('Free: fundo animado abre os planos e não é aplicado', async ({ page }) => {
+  await openLook(page, 'free@example.com')
+  const option = page.locator('[data-background-option="chuva-codigo"]')
+  await option.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(option).toHaveAttribute('aria-checked', 'false')
+})
+
+test('Gamer: usa os animados do pacote gamer; os do Premium pedem upgrade', async ({ page }) => {
+  await openLook(page, 'gamer@example.com')
+  await page.locator('[data-background-option="grade-neon"]').click()
+  await expect(page.locator('[data-background-option="grade-neon"]')).toHaveAttribute('aria-checked', 'true')
+  await page.locator('[data-background-option="aurora-viva"]').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
+
+// ---- Primeira página ----
+
+test('tutorial cria a primeira página com visual e contatos', async ({ page, request, consoleErrors }, info) => {
+  const slug = `padaria-${info.project.name}`
+  await login(page, 'fresh@example.com')
+  await expect(page).toHaveURL(/\/dashboard$/)
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Nome da página').fill('Padaria da Vó')
+  await dialog.getByLabel('Endereço público').fill(slug)
+  await dialog.getByRole('button', { name: 'Continuar' }).click()
+  try {
+    await expect(dialog.getByText('Passo 2 de 4')).toBeVisible()
+    await dialog.locator('[data-kit="pessego"]').click()
+    await dialog.getByRole('button', { name: 'Continuar' }).click()
+    await expect(dialog.getByText('Passo 3 de 4')).toBeVisible()
+    await dialog.getByRole('textbox', { name: 'Instagram' }).fill('@padariadavo')
+    await dialog.getByRole('textbox', { name: 'WhatsApp' }).fill('(32) 98888-7777')
+    await dialog.getByRole('textbox', { name: 'Site' }).fill('padaria.com.br')
+    await dialog.getByRole('button', { name: 'Continuar' }).click()
+    await expect(dialog.getByText('Sua página está no ar!')).toBeVisible()
+
+    await page.goto(`/${slug}`)
+    await expect(page.locator('[data-background="bolinhas"]')).toBeAttached()
+    await expect(page.getByRole('link', { name: 'Abrir Instagram' })).toHaveAttribute('href', 'https://instagram.com/padariadavo')
+    await expect(page.locator('a[href^="https://wa.me/5532988887777"]')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Meu site' })).toHaveAttribute('href', 'https://padaria.com.br')
+    expect(consoleErrors).toEqual([])
+  } finally {
+    // A conta volta a ficar sem páginas, para os outros testes do tutorial.
+    const headers = await auth(request, 'fresh@example.com', `10.248.2.${info.project.name.length}`)
+    await request.delete(`${API}/page/${await pageId(request, headers, slug)}`, { headers })
+  }
+})

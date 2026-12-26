@@ -456,6 +456,7 @@ async function confirmDelete(): Promise<void> {
             <template v-if="planForm.plan !== 'custom'">
               <p class="text-xs text-gray-600 dark:text-gray-400">
                 <template v-if="planForm.plan === 'free'">Padrão: 1 página · 10 blocos por página.</template>
+                <template v-else-if="planForm.plan === 'gamer'">Padrão: 1 página · 30 blocos por página.</template>
                 <template v-else>Padrão: 10 páginas · 100 blocos por página.</template>
               </p>
               <div class="grid grid-cols-2 gap-3">

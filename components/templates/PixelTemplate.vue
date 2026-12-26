@@ -59,6 +59,7 @@ const props = defineProps<{
 <style scoped>
 /* ── Base ── */
 .pixel-root {
+  --lp-square-radius: 0px;
   position: relative;
   overflow: hidden;
   background-color: #0a0a16;

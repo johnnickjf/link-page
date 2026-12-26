@@ -4,7 +4,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BACK="$(cd "$HERE/../../link-land" && pwd)"
-TMP="$HERE/.tmp"
+TMP="${E2E_TMP:-$HERE/.tmp}"
 mkdir -p "$TMP"
 rm -f "$TMP/e2e.db"
 

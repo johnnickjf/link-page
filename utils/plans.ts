@@ -30,6 +30,7 @@ export function brl(value: number): string {
 export const FREE_HIGHLIGHTS = [
   '1 página com até 10 blocos',
   'Templates Minimal, Classic, Dark e Arcade',
+  '11 fundos prontos e combinações de cores em um toque',
   'Blocos de Link, Social, WhatsApp e E-mail',
   'IDs de jogo e até 3 jogos na página',
   'Nível, XP e contagem de visitas e cliques',
@@ -39,6 +40,7 @@ export const FREE_HIGHLIGHTS = [
 export const GAMER_HIGHLIGHTS = [
   '1 página com até 30 blocos',
   'Temas gamer HUD, Esports, Cozy, Terminal e Quest',
+  'Fundos animados: chuva de código, grade neon e mais',
   'Cabeçalho com gamertag, conquistas e até 24 jogos',
   'Player da Twitch, do YouTube e widget do Discord',
   'Sem o "Criado por LinkLand"',
@@ -49,8 +51,9 @@ export const PREMIUM_HIGHLIGHTS = [
   'Até 10 páginas, com 100 blocos em cada',
   'Templates Gradient, Neon, Pixel, Aurora e Noir',
   'Blocos de Texto, Imagem e Mapa, e seções',
-  'Fontes e fundo personalizados',
+  'Todos os fundos animados, fontes e fundo próprios',
   'QR Code da página',
+  'Suporte prioritário',
 ]
 
 /** Valor de um plano na comparação: incluso, não incluso ou um limite. */
@@ -104,9 +107,12 @@ export const PLAN_COMPARISON: { title: string, rows: PlanComparisonRow[] }[] = [
   {
     title: 'Personalização',
     rows: [
+      { label: 'Combinações de cores prontas e formato da foto', free: true, gamer: true, premium: true },
+      { label: 'Fundos prontos', free: '11', gamer: '15', premium: '19' },
+      { label: 'Fundos animados', free: false, gamer: '4', premium: '8' },
       { label: 'Ocultar "Criado por LinkLand"', free: false, gamer: true, premium: true },
       { label: 'Fontes personalizadas', free: false, gamer: false, premium: true },
-      { label: 'Fundo com cor, gradiente ou imagem', free: false, gamer: false, premium: true },
+      { label: 'Fundo próprio, com cor, gradiente ou imagem', free: false, gamer: false, premium: true },
       { label: 'QR Code da página', free: false, gamer: false, premium: true },
     ],
   },
@@ -125,7 +131,7 @@ export const PLAN_COMPARISON: { title: string, rows: PlanComparisonRow[] }[] = [
 export const GAMER_FREE_FEATURES = [
   'IDs de jogo, com botão de copiar',
   'Até 3 jogos na página',
-  'Tema gamer Arcade',
+  'Tema gamer Arcade e 11 fundos prontos',
   'Nível e barra de XP',
   'Contagem anônima de visitas e cliques',
 ]

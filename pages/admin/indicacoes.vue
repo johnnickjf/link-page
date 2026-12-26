@@ -69,8 +69,8 @@ function goTo(value: number): void {
 
     <template v-else>
       <p class="mt-5 text-sm">
-        <strong>{{ data.total_signups.toLocaleString('pt-BR') }}</strong> cadastros por convite ·
-        <strong>{{ data.total_subscribers.toLocaleString('pt-BR') }}</strong> são assinantes hoje
+        <strong>{{ data.total_signups.toLocaleString('pt-BR') }}</strong> {{ data.total_signups === 1 ? 'cadastro' : 'cadastros' }} por convite ·
+        <strong>{{ data.total_subscribers.toLocaleString('pt-BR') }}</strong> {{ data.total_subscribers === 1 ? 'é assinante' : 'são assinantes' }} hoje
       </p>
 
       <ol class="mt-3 divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
@@ -93,7 +93,7 @@ function goTo(value: number): void {
             <span v-else class="text-gray-600 dark:text-gray-400">Conta excluída</span>
           </div>
           <div class="ml-11 sm:ml-0 sm:text-right">
-            <p class="tabular-nums"><strong>{{ item.signups }}</strong> cadastros · <strong>{{ item.subscribers }}</strong> assinantes</p>
+            <p class="tabular-nums"><strong>{{ item.signups }}</strong> {{ item.signups === 1 ? 'cadastro' : 'cadastros' }} · <strong>{{ item.subscribers }}</strong> {{ item.subscribers === 1 ? 'assinante' : 'assinantes' }}</p>
             <p class="text-xs text-gray-600 dark:text-gray-400">Último em {{ formatDate(item.last_at) }}</p>
           </div>
         </li>

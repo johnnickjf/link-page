@@ -123,6 +123,8 @@ function onBackdrop(event: MouseEvent): void {
 
 <style scoped>
 .sheet {
+  /* A faixa do topo, onde ela nasce, ignora toques. */
+  pointer-events: auto;
   width: 100%;
   max-width: none;
   max-height: 92dvh;

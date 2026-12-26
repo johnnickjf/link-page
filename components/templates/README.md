@@ -30,3 +30,26 @@ Definidas no root do template; o `theme` do usuário sobrescreve por cima.
 
 Componente novo de bloco consome essas variáveis, sempre com fallback. Assim
 funciona em todos os templates, inclusive nos futuros, sem saber qual é.
+
+## Foto, fundos prontos e botões do topo
+
+Um template novo precisa funcionar com tudo isto. Os testes em `e2e/looks.spec.ts` conferem.
+
+- **Foto:** o `<img>` (ou a inicial) leva a classe `lp-avatar`. Moldura em volta leva `lp-avatar-frame`,
+  cantos decorativos `lp-avatar-corners`. `theme.avatar_shape` (`circle`, `square`, `cover`) é aplicado
+  no `assets/css/main.css`; sem ele, o formato do template fica como está. A capa é do `TemplateShell`.
+- **Fundos prontos:** `theme.background_type = 'preset'` + `background_preset`. O `TemplateShell` desenha
+  o fundo e troca `--lp-text`, `--lp-muted` e botões translúcidos por cores que leem bem em cima dele
+  (`useTemplateLayout`). Decoração de fundo do template some com `.lp-has-bg`.
+- **Topo:** deixe os primeiros 56 px livres. É onde ficam Convidar e Compartilhar na página publicada.
+
+### Criar um fundo
+
+1. Metadados e cores de texto em `utils/backgrounds.ts`; desenho em `utils/backgroundArt.ts` (CSS/SVG) ou
+   `utils/backgroundPainters.ts` (canvas, só para os animados).
+2. Mesmo id em `link-land/src/page/services/background_service.py`, que decide o plano.
+
+### Criar uma combinação
+
+Uma linha em `utils/kits.ts`, sempre com um fundo do Free. Rode `npx playwright test looks`: ele recusa
+combinação sem contraste em qualquer um dos temas.

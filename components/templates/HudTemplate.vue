@@ -50,6 +50,7 @@ const props = defineProps<{
 /* Template "hud": interface tática. Linhas de varredura, cantos chanfrados, mira
    em volta do avatar e tipografia técnica. */
 .hud-root {
+  --lp-square-radius: 0px;
   position: relative;
   overflow: hidden;
   background-color: #0b0e0a;

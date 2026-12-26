@@ -19,6 +19,16 @@ function isActive(to: string): boolean {
   return route.path.startsWith(to)
 }
 
+// No celular o menu rola: a seção aberta precisa aparecer.
+const navEl = ref<HTMLElement | null>(null)
+function showActive(): void {
+  const nav = navEl.value
+  const active = nav?.querySelector<HTMLElement>('[data-active="true"]')
+  if (nav && active) nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.clientWidth) / 2
+}
+onMounted(showActive)
+watch(() => route.path, () => nextTick(showActive))
+
 const menuItems = computed<DropdownMenuItem[][]>(() => [
   [{ label: auth.user?.email || '', type: 'label' }],
   [{ label: 'Sair', icon: 'i-lucide-log-out', onSelect: logout }],
@@ -41,11 +51,12 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
 
         <!-- Nav -->
         <!-- No celular, os itens rolam na horizontal em vez de empurrar o menu para fora. -->
-        <nav aria-label="Seções do painel" class="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto">
+        <nav ref="navEl" aria-label="Seções do painel" class="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto">
           <NuxtLink
             v-for="item in nav"
             :key="item.to"
             :to="item.to"
+            :data-active="isActive(item.to)"
             class="flex shrink-0 items-center gap-1.5 border-b-2 px-2 py-3.5 text-sm transition sm:px-3"
             :class="isActive(item.to)
               ? 'border-primary-600 font-semibold text-primary-600 dark:border-primary-400 dark:text-primary-400'

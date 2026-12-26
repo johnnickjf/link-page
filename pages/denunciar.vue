@@ -108,8 +108,20 @@ async function onSubmit(_event: FormSubmitEvent<typeof state>): Promise<void> {
           <UInput v-model="state.page" size="lg" placeholder="linkland.me/nome" autocapitalize="off" autocomplete="off" spellcheck="false" class="w-full" />
         </UFormField>
 
-        <UFormField label="O que há de errado?" name="reason">
-          <URadioGroup v-model="state.reason" :items="[...REPORT_REASONS]" variant="card" :ui="{ fieldset: 'grid gap-2 sm:grid-cols-2' }" />
+        <UFormField name="reason">
+          <fieldset>
+            <legend class="mb-2 text-sm font-medium">O que há de errado?</legend>
+            <div class="grid gap-2 sm:grid-cols-2">
+              <label
+                v-for="r in REPORT_REASONS"
+                :key="r.value"
+                class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 bg-white px-3.5 py-3 text-sm transition hover:border-primary-400 has-checked:border-primary-600 has-checked:bg-primary-50 has-focus-visible:outline-2 has-focus-visible:outline-primary-600 dark:border-gray-800 dark:bg-gray-900 dark:has-checked:bg-primary-950/40"
+              >
+                <input v-model="state.reason" type="radio" name="reason" :value="r.value" class="size-4 shrink-0 accent-primary-600" />
+                {{ r.label }}
+              </label>
+            </div>
+          </fieldset>
         </UFormField>
 
         <UFormField

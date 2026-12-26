@@ -50,7 +50,7 @@ const steps = [
   {
     icon: 'i-lucide-blocks',
     title: 'Monte sua página',
-    text: 'Adicione links, redes sociais, WhatsApp, texto e imagens. Escolha um template e personalize as cores.',
+    text: 'Adicione links, redes sociais, WhatsApp, texto e imagens. Escolha um tema, uma combinação de cores e um fundo pronto.',
   },
   {
     icon: 'i-lucide-rocket',
@@ -93,7 +93,7 @@ const highlights = [
   {
     icon: 'i-lucide-layout-template',
     title: 'Templates prontos',
-    text: 'Do minimalista ao mais ousado: escolha o visual da sua marca e ajuste as cores.',
+    text: 'Escolha o tema, toque numa combinação de cores e num fundo pronto. Já fica bonito, sem saber design.',
   },
   {
     icon: 'i-lucide-blocks',
@@ -129,7 +129,8 @@ const gamerIcons = [
 const freeFeatures = [
   '1 página de links publicada',
   'Até 10 blocos por página',
-  'Templates Minimal, Classic e Dark',
+  'Templates Minimal, Classic, Dark e Arcade',
+  '11 fundos prontos e combinações de cores em um toque',
   'Blocos de Link, Social, WhatsApp e E-mail',
   'Página responsiva, rápida e com SEO básico',
   'Contagem anônima de visitas e cliques',
@@ -138,7 +139,8 @@ const freeFeatures = [
 const premiumFeatures = [
   'Até 10 páginas e 100 blocos por página',
   'Todos os templates, inclusive Aurora, Noir e os temas gamer',
-  'Blocos de Texto e Imagem, fontes e fundo personalizados',
+  'Todos os fundos, inclusive os animados, e fontes à sua escolha',
+  'Blocos de Texto, Imagem e Mapa',
   'QR Code da sua página para divulgar offline',
   'Remova a marca "Criado por LinkLand"',
 ]
@@ -157,7 +159,7 @@ const faqs = [
   {
     label: 'A LinkLand é gratuita?',
     content:
-      'Sim. O plano gratuito permite criar 1 página com até 10 blocos, templates Minimal, Classic e Dark, e os blocos essenciais (Link, Social, WhatsApp e E-mail) — sem cartão de crédito e sem taxas escondidas.',
+      'Sim. O plano gratuito permite criar 1 página com até 10 blocos, templates Minimal, Classic, Dark e Arcade, 11 fundos prontos, combinações de cores, e os blocos essenciais (Link, Social, WhatsApp e E-mail) — sem cartão de crédito e sem taxas escondidas.',
   },
   {
     label: 'Qual a diferença entre a LinkLand e o Linktree?',
@@ -182,7 +184,7 @@ const faqs = [
   {
     label: 'Posso personalizar minha página?',
     content:
-      'Sim. Você pode escolher entre vários templates, ajustar cores, reordenar os blocos e, no plano Premium, personalizar fontes e fundo (cor, gradiente ou imagem).',
+      'Sim, e sem precisar entender de design. Escolha o tema, toque numa combinação de cores pronta, troque o fundo e o formato da foto: a prévia muda na hora. No plano Premium você também escolhe a fonte e usa fundo animado, cor, gradiente ou imagem própria.',
   },
   {
     label: 'Posso usar domínio próprio?',
@@ -205,6 +207,11 @@ const faqs = [
       'Sim. Sua conta é protegida por senha criptografada, conexão HTTPS e verificação de e-mail no cadastro.',
   },
   {
+    label: 'Posso divulgar apostas ou cassino?',
+    content:
+      'Não. Casas de aposta, cassinos, jogos como o do tigrinho e links de afiliado dessas plataformas são proibidos em todos os planos. Páginas que descumprem essa regra saem do ar. Se você viu uma, denuncie em linkland.me/denunciar.',
+  },
+  {
     label: 'Posso alterar meus links quando quiser?',
     content:
       'Sim, quantas vezes quiser. Edite, adicione ou remova blocos a qualquer momento — as alterações ficam no ar assim que você salva, sem precisar reenviar nada para ninguém.',
@@ -212,12 +219,12 @@ const faqs = [
   {
     label: 'Quais recursos estão disponíveis gratuitamente?',
     content:
-      '1 página com até 10 blocos, templates Minimal, Classic e Dark, blocos de Link, Social, WhatsApp e E-mail, e uma página responsiva com SEO básico — tudo sem custo.',
+      '1 página com até 10 blocos, templates Minimal, Classic, Dark e Arcade, 11 fundos prontos, combinações de cores, blocos de Link, Social, WhatsApp e E-mail, e uma página responsiva com SEO básico — tudo sem custo.',
   },
   {
     label: 'O que está incluso no plano Premium?',
     content:
-      'Até 10 páginas e 100 blocos por página, todos os templates (inclusive Aurora, Noir e os temas gamer), blocos de Texto e Imagem, fontes e fundo personalizados, QR Code da página, os recursos do perfil gamer e a opção de remover a marca "Criado por LinkLand" — por R$19,90/mês.',
+      'Até 10 páginas e 100 blocos por página, todos os templates (inclusive Aurora, Noir e os temas gamer), todos os fundos animados, blocos de Texto, Imagem e Mapa, fontes e fundo personalizados, QR Code da página, os recursos do perfil gamer e a opção de remover a marca "Criado por LinkLand" — por R$19,90/mês.',
   },
 ]
 

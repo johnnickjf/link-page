@@ -41,7 +41,7 @@ export const BACKGROUND_PRESETS: BackgroundPreset[] = [
   { id: 'hiperespaco', name: 'Hiperespaço', plan: 'gamer', animated: true, tone: 'dark', base: '#04050f', ink: '#ffffff', muted: '#c3c9ea', surface: '#151a38' },
   { id: 'brasas', name: 'Brasas', plan: 'gamer', animated: true, tone: 'dark', base: '#140705', ink: '#fff6ee', muted: '#eac9b6', surface: '#33150d' },
 
-  { id: 'aurora-viva', name: 'Aurora viva', plan: 'premium', animated: true, tone: 'dark', base: '#071021', ink: '#f6fbff', muted: '#c6d6ea', surface: '#14243d' },
+  { id: 'aurora-viva', name: 'Aurora viva', plan: 'premium', animated: true, tone: 'dark', base: '#071021', ink: '#f6fbff', muted: '#dbe7f5', surface: '#14243d' },
   { id: 'mare', name: 'Maré', plan: 'premium', animated: true, tone: 'light', base: '#eaf7fc', ink: '#08303f', muted: '#1f4c5c', surface: '#ffffff' },
   { id: 'bolhas', name: 'Bolhas', plan: 'premium', animated: true, tone: 'light', base: '#fdeef7', ink: '#3a1547', muted: '#64406f', surface: '#ffffff' },
   { id: 'conexoes', name: 'Conexões', plan: 'premium', animated: true, tone: 'dark', base: '#0a1322', ink: '#f3f8ff', muted: '#b4c4dc', surface: '#16243a' },

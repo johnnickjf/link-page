@@ -56,6 +56,7 @@ test('dono liga a barra no editor, vê na prévia e na página pública, e desli
   await page.getByRole('link', { name: /Editar/ }).first().click()
   await page.getByRole('tab', { name: 'Visual' }).click()
 
+  await page.getByRole('button', { name: /Ajustes finos/ }).click()
   const control = page.getByTestId('show-level').getByRole('switch')
   await expect(control).toHaveAttribute('aria-checked', 'false')
   await control.click()
@@ -63,7 +64,7 @@ test('dono liga a barra no editor, vê na prévia e na página pública, e desli
   // Prévia ao vivo, antes de salvar (no celular, atrás da aba Visualizar).
   if (testInfo.project.name === 'mobile') {
     await page.getByRole('button', { name: 'Visualizar' }).click()
-    await expect(page.getByTestId('level-bar')).toBeVisible()
+    await expect(page.getByTestId('level-bar').locator('visible=true')).toBeVisible()
     await page.getByRole('button', { name: 'Editar' }).click()
   } else {
     await expect(page.getByTestId('level-bar')).toBeVisible()
@@ -80,6 +81,7 @@ test('dono liga a barra no editor, vê na prévia e na página pública, e desli
   // Desliga: a página volta ao que era.
   await page.goBack()
   await page.getByRole('tab', { name: 'Visual' }).click()
+  await page.getByRole('button', { name: /Ajustes finos/ }).click()
   await page.getByTestId('show-level').getByRole('switch').click()
   saved = put()
   await page.getByRole('button', { name: 'Salvar aparência' }).click()

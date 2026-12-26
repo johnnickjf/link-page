@@ -57,6 +57,7 @@ const props = defineProps<{
    prompt e cursor piscando. Os botões invertem as cores no hover, como uma
    seleção de menu em modo texto. */
 .term-root {
+  --lp-square-radius: 0px;
   position: relative;
   overflow: hidden;
   background-color: #050806;

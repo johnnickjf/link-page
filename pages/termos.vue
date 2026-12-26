@@ -172,7 +172,7 @@ useHead({ title: 'Termos de Uso · LinkLand' })
       <h3>6.1 Cancelamento</h3>
       <p>
         Você pode cancelar sua assinatura a qualquer momento pelo <strong>portal de gerenciamento da
-        assinatura</strong> acessível em <em>Configurações → Gerenciar assinatura</em>. O cancelamento
+        assinatura</strong> acessível em <em>Planos → Gerenciar assinatura</em>. O cancelamento
         não gera multa ou fidelidade. Após o cancelamento, o acesso Premium permanece ativo até o fim do
         período já pago.
       </p>

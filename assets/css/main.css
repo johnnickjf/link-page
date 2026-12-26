@@ -515,20 +515,16 @@ body {
 }
 .lp-root:is([data-avatar='circle'], [data-avatar='square']) .lp-avatar-frame {
   clip-path: none;
-  border-radius: calc(var(--lp-avatar-radius) + 5px);
+  border-radius: var(--lp-frame-radius);
 }
 .lp-root[data-avatar='circle'] {
   --lp-avatar-radius: 9999px;
+  --lp-frame-radius: 9999px;
 }
+/* O template de canto vivo define --lp-square-radius: 0 no próprio root. */
 .lp-root[data-avatar='square'] {
-  --lp-avatar-radius: 1.1rem;
-}
-/* Nestes o canto vivo faz parte do desenho. */
-.lp-root[data-avatar='square']:is(.pixel-root, .hud-root, .esports-root, .term-root, .noir-root) {
-  --lp-avatar-radius: 0;
-}
-.lp-root[data-avatar='square']:is(.pixel-root, .hud-root, .esports-root, .term-root, .noir-root) .lp-avatar-frame {
-  border-radius: 0;
+  --lp-avatar-radius: var(--lp-square-radius, 1.1rem);
+  --lp-frame-radius: var(--lp-square-radius, calc(1.1rem + 5px));
 }
 
 /* Capa: a foto ocupa o topo e se dissolve no fundo que a página tiver, porque o que

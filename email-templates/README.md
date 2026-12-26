@@ -11,6 +11,7 @@ engine (Jinja2 recomendado — a sintaxe `{{ }}` / `{% if %}` já é Jinja2).
 |---|---|---|
 | [`password-reset.html`](./password-reset.html) | Transacional | `POST /auth/forgot-password` (link de redefinição) |
 | [`notification.html`](./notification.html) | Notificação (genérico) | Boas-vindas, "página publicada", avisos — qualquer mensagem com CTA opcional |
+| [`aviso-termos-2026-12.md`](./aviso-termos-2026-12.md) | Texto (não enviado) | Aviso da mudança dos Termos aos clientes atuais, 15 dias antes de valer |
 
 ## Variáveis
 

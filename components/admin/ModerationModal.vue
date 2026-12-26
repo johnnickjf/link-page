@@ -44,12 +44,12 @@ watch(open, (value) => {
     </template>
     <template #footer>
       <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <UButton color="neutral" variant="ghost" class="w-full sm:w-auto" @click="open = false">Cancelar</UButton>
+        <UButton color="neutral" variant="ghost" class="w-full justify-center sm:w-auto" @click="open = false">Cancelar</UButton>
         <UButton
           color="error"
           :loading="loading"
           :disabled="!reason.trim()"
-          class="w-full sm:w-auto"
+          class="w-full justify-center sm:w-auto"
           @click="emit('confirm', { reason: reason.trim(), notify })"
         >
           {{ confirmLabel }}

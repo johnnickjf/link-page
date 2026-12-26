@@ -11,7 +11,7 @@ import { API, PASSWORD, disableTracking, expect, login, settle, skipOnboarding, 
 const PUBLIC_ROUTES = [
   '/', '/gamer', '/login', '/register', '/register?kind=gamer', '/forgot-password',
   '/reset-password?token=invalido', '/verify-email?token=invalido', '/resend-verification',
-  '/termos', '/privacidade', '/nao-existe-xyz',
+  '/termos', '/privacidade', '/denunciar', '/nao-existe-xyz',
 ]
 const USER_ROUTES = ['/dashboard', '/settings', '/account', '/support', '/cancelamento']
 const ADMIN_ROUTES = [
@@ -22,6 +22,8 @@ const ADMIN_ROUTES = [
   '/admin/convites/modelos',
   '/admin/convites/modelos/novo',
   '/admin/convites/enviados',
+  '/admin/indicacoes',
+  '/admin/denuncias',
 ]
 
 /** Elementos que saem da viewport na horizontal (exceto os recortados de propósito). */
@@ -192,7 +194,7 @@ test('cadastro pelo caminho gamer avisa o próximo passo', async ({ page }) => {
  * mais comum no Brasil). Nada pode sair da tela, nenhum texto pode estourar o
  * botão e os botões dos temas precisam ter área de toque de pelo menos 44 px.
  */
-const SMALL_PUBLIC = ['/', '/gamer', '/register', '/tpl-aurora', '/tpl-noir', '/tpl-terminal', '/tpl-quest', '/gf-terminal', '/gf-quest', '/tabs-demo']
+const SMALL_PUBLIC = ['/', '/gamer', '/register', '/tpl-aurora', '/tpl-noir', '/tpl-terminal', '/tpl-quest', '/gf-terminal', '/gf-quest', '/tabs-demo', '/bg-arena', '/foto-cover-minimal', '/denunciar']
 for (const width of [320, 360]) {
   test(`celular de ${width}px: páginas públicas e temas`, async ({ page, consoleErrors }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'só no projeto mobile')

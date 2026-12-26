@@ -190,7 +190,7 @@ useHead({ title: 'Política de Privacidade · LinkLand' })
         <em>"Direitos do Titular – LGPD"</em>. Responderemos em até <strong>15 dias úteis</strong>.
       </p>
       <p>
-        Você também pode excluir sua conta diretamente em <em>Configurações → Excluir conta</em> na
+        Você também pode excluir sua conta diretamente em <em>Minha conta → Excluir conta</em> na
         plataforma.
       </p>
 

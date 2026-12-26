@@ -3,6 +3,7 @@
 ```bash
 npm run test:e2e                     # build de produção + backend real + testes
 E2E_SKIP_BUILD=1 npm run test:e2e    # reaproveita o build anterior
+npm run test:e2e:fast                # a mesma suíte em 6 partes simultâneas (Linux, ~8 GB livres)
 npm run test:e2e:update              # regrava screenshots — SÓ para mudança visual intencional
 npx playwright show-report e2e/playwright-report
 ```
@@ -29,6 +30,8 @@ Pré-requisito: o backend em `../link-land` com `poetry install` feito.
 | `premium@example.com` | premium, `/premium-page` |
 | `gamer@example.com` | gamer, `/gamer-page` |
 | `showcase@example.com` | dono das vitrines `/tpl-{template}` e `/tpl-{template}-themed` |
+| `looks@example.com` | fundos `/bg-{id}`, fotos `/foto-{formato}-{template}` e `/look-lab` |
+| `mod@example.com` | testes de denúncia e suspensão (`/mod-page`) |
 | `over@example.com` | free com 3 páginas (cenário de downgrade) |
 | `admin@example.com` | superadmin |
 | `pending@example.com` | e-mail não verificado |

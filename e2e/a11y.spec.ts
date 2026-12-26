@@ -10,10 +10,16 @@ const PAGES = [
   '/forgot-password',
   '/termos',
   '/privacidade',
+  '/denunciar',
+  '/denunciar?pagina=mod-page',
   ...TEMPLATES.map((t) => `/tpl-${t}`),
   ...TEMPLATES.map((t) => `/na-${t}`),
   ...TEMPLATES.map((t) => `/gf-${t}`),
   ...TEMPLATES.map((t) => `/lvl-${t}`),
+  ...TEMPLATES.map((t) => `/foto-cover-${t}`),
+  '/bg-bolinhas',
+  '/bg-noite',
+  '/bg-chuva-codigo',
 ]
 
 for (const path of PAGES) {

@@ -225,7 +225,7 @@ function buildConfig() {
     case 'social':
       return { network: form.social.network, url: withScheme(form.social.url) }
     case 'whatsapp': {
-      const c: WhatsappConfig = { phone: form.whatsapp.phone.trim() }
+      const c: WhatsappConfig = { phone: whatsappNumber(form.whatsapp.phone) }
       if (form.whatsapp.message?.trim()) c.message = form.whatsapp.message.trim()
       if (form.whatsapp.label?.trim()) c.label = form.whatsapp.label.trim()
       return c
@@ -491,7 +491,7 @@ async function submit(): Promise<void> {
         </template>
 
         <template v-else-if="form.type === 'whatsapp'">
-          <UFormField label="Telefone" hint="só números, com DDI/DDD">
+          <UFormField label="Telefone" hint="com DDD">
             <UInput
               v-model="form.whatsapp.phone"
               placeholder="5511999998888"

@@ -54,6 +54,7 @@ const props = defineProps<{
 /* Template "noir": preto quente com dourado e serifa clássica. Pensado para
    marcas, consultórios, ateliês e quem quer passar sofisticação. */
 .noir-root {
+  --lp-square-radius: 0px;
   position: relative;
   overflow: hidden;
   background-color: #0d0c0b;

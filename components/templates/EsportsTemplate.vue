@@ -48,6 +48,7 @@ const props = defineProps<{
 /* Template "esports": camisa de time. Faixas diagonais na cor do usuário, tudo
    inclinado e condensado, como numeração de uniforme. */
 .esports-root {
+  --lp-square-radius: 0px;
   position: relative;
   overflow: hidden;
   background-color: #0a0a0c;

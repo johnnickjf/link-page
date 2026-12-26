@@ -83,7 +83,6 @@ test('quem veio pelo caminho gamer já encontra o perfil gamer marcado', async (
   await expect(page).toHaveURL(/\/dashboard$/)
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
-  await dialog.getByRole('button', { name: /Começar/ }).click()
   await expect(dialog.getByRole('radio', { name: /Perfil gamer/ })).toHaveAttribute('aria-checked', 'true')
 })
 
@@ -91,7 +90,6 @@ test('quem veio pelo caminho normal não recebe o perfil gamer marcado', async (
   await login(page, 'fresh@example.com')
   await expect(page).toHaveURL(/\/dashboard$/)
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: /Começar/ }).click()
   await expect(dialog.getByRole('radio', { name: /Página de links/ })).toHaveAttribute('aria-checked', 'true')
 })
 
@@ -229,7 +227,7 @@ test('cartões do mesmo tamanho, com os botões alinhados', async ({ page }, tes
   expect((await box('buy-gamer')).y).toBe((await box('buy-premium')).y)
 
   for (const id of ['plan-free', 'plan-premium', 'plan-gamer']) {
-    await expect(page.getByTestId(id).getByRole('listitem')).toHaveCount(5)
+    await expect(page.getByTestId(id).getByRole('listitem')).toHaveCount(6)
   }
 })
 

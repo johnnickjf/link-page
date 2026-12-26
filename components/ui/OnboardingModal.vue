@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
-import type { PageKind } from '~/types/api'
+import type { CreateBlockPayload, PageKind, PublicBlock, Theme } from '~/types/api'
 
+/**
+ * Primeira página em três telas: nome, visual e contatos. A página já nasce publicada. Cada tela já faz de
+ * verdade, em vez de explicar o editor; dá para sair a qualquer momento sem perder nada.
+ */
 const emit = defineEmits<{ done: [] }>()
 
 const pagesStore = usePagesStore()
@@ -9,336 +13,244 @@ const auth = useAuthStore()
 const toast = useToast()
 const origin = useRequestURL().origin
 
+const steps = ['Crie sua página', 'Escolha o visual', 'Coloque seus contatos', 'Sua página está no ar!']
 const step = ref(1)
-const TOTAL_STEPS = 5
+const current = computed(() => steps[step.value - 1]!)
+const busy = ref(false)
+const error = ref<string | null>(null)
 
-// Página criada no passo 2
-const createdPageId = ref<string | null>(null)
-const createdPageSlug = ref<string | null>(null)
+const pageId = ref<string | null>(null)
+const pageSlug = ref('')
+const firstName = computed(() => auth.user?.name?.split(' ')[0] ?? '')
 
-// Passo 2: formulário de criação
+/** Roda a ação da tela e só avança se ela der certo. */
+async function advance(action: () => Promise<void>): Promise<void> {
+  busy.value = true
+  error.value = null
+  try {
+    await action()
+    step.value += 1
+  } catch (e) {
+    error.value = getApiErrorMessage(e)
+  } finally {
+    busy.value = false
+  }
+}
+
+// ---- 1. Página ----
 const { get: getSignupKind, clear: clearSignupKind } = useSignupKind()
 const form = reactive({ title: '', slug: '', kind: getSignupKind() as PageKind })
 let lastAuto = ''
-const creating = ref(false)
-const createError = ref<string | null>(null)
-
 watch(
   () => form.title,
   (title) => {
-    if (form.slug === lastAuto) {
-      lastAuto = slugify(title)
-      form.slug = lastAuto
-    }
+    if (form.slug !== lastAuto) return
+    lastAuto = slugify(title)
+    form.slug = lastAuto
   },
 )
+const isGamer = computed(() => form.kind === 'gamer')
+const template = computed(() => (isGamer.value ? 'arcade' : 'minimal'))
 
-function validateCreate(s: typeof form): FormError[] {
+function validateCreate(s: Partial<typeof form>): FormError[] {
   const errors: FormError[] = []
-  if (!s.title.trim()) errors.push({ name: 'title', message: 'Informe um título' })
-  if (!s.slug) {
-    errors.push({ name: 'slug', message: 'Informe um endereço' })
-  } else if (!isValidSlugFormat(s.slug)) {
+  if (!s.title?.trim()) errors.push({ name: 'title', message: 'Informe um nome' })
+  if (!s.slug) errors.push({ name: 'slug', message: 'Informe um endereço' })
+  else if (!isValidSlugFormat(s.slug)) {
     errors.push({ name: 'slug', message: 'Use 3–40 caracteres: minúsculas, números e hífen' })
   }
   return errors
 }
 
-async function onCreate(e: FormSubmitEvent<typeof form>): Promise<void> {
-  creating.value = true
-  createError.value = null
-  try {
+function onCreate(e: FormSubmitEvent<typeof form>): Promise<void> {
+  return advance(async () => {
     const page = await pagesStore.createPage({
       slug: e.data.slug,
       title: e.data.title.trim(),
       kind: form.kind,
-      ...(form.kind === 'gamer' ? { template: 'arcade' } : {}),
+      template: template.value,
     })
     clearSignupKind()
-    createdPageId.value = page.id
-    createdPageSlug.value = page.slug
-    step.value = 3
-  } catch (err) {
-    createError.value = getApiErrorMessage(err)
-  } finally {
-    creating.value = false
+    pageId.value = page.id
+    pageSlug.value = page.slug
+  })
+}
+
+// ---- 2. Visual ----
+const theme = ref<Theme>({})
+function saveLook(): Promise<void> {
+  return advance(async () => {
+    await pagesStore.updatePage(pageId.value!, { theme: theme.value })
+  })
+}
+
+// ---- 3. Contatos ----
+const contacts = reactive({ social: '', whatsapp: '', site: '' })
+const socialField = computed(() =>
+  isGamer.value
+    ? { network: 'twitch', label: 'Twitch', icon: 'i-simple-icons-twitch', base: 'https://twitch.tv/' }
+    : { network: 'instagram', label: 'Instagram', icon: 'i-simple-icons-instagram', base: 'https://instagram.com/' },
+)
+
+/** Aceita "@nome", "nome" ou o link inteiro. */
+function socialUrl(value: string): string {
+  const text = value.trim()
+  if (/[/.]\w+\/|^https?:/i.test(text)) return /^https?:/i.test(text) ? text : `https://${text}`
+  return socialField.value.base + encodeURIComponent(text.replace(/^@/, ''))
+}
+
+function validateContacts(s: Partial<typeof contacts>): FormError[] {
+  const errors: FormError[] = []
+  const digits = (s.whatsapp ?? '').replace(/\D/g, '')
+  if (s.whatsapp?.trim() && (digits.length < 10 || digits.length > 15)) {
+    errors.push({ name: 'whatsapp', message: 'Informe o número com DDD' })
   }
+  if (/\s/.test(s.social?.trim() ?? '')) {
+    errors.push({ name: 'social', message: 'Informe só o nome de usuário' })
+  }
+  const site = s.site?.trim()
+  if (site && (/\s/.test(site) || !site.includes('.') || !safeUrl(site))) {
+    errors.push({ name: 'site', message: 'Informe um endereço como meusite.com.br' })
+  }
+  return errors
 }
 
-// Passo 3/4/5: navegar para o editor
-async function goToEditor(): Promise<void> {
-  const id = createdPageId.value
-  if (!id) return
-  // Salva o localStorage antes de navegar para garantir que o onboarding não volte
-  emit('done')
-  await navigateTo(`/editor/${id}`)
+// Lista do que falta criar: se uma chamada falhar, tentar de novo não repete as outras.
+const added: string[] = []
+function saveContacts(): Promise<void> {
+  return advance(async () => {
+    const blocks: [string, CreateBlockPayload | null][] = [
+      ['social', contacts.social.trim()
+        ? { type: 'social', config: { network: socialField.value.network, url: socialUrl(contacts.social) } }
+        : null],
+      ['whatsapp', contacts.whatsapp.trim()
+        ? { type: 'whatsapp', config: { phone: whatsappNumber(contacts.whatsapp), label: 'Chamar no WhatsApp' } }
+        : null],
+      ['site', contacts.site.trim()
+        ? { type: 'link', config: { label: 'Meu site', url: safeUrl(contacts.site)! } }
+        : null],
+    ]
+    for (const [key, payload] of blocks) {
+      if (!payload || added.includes(key)) continue
+      await pagesStore.createBlock(pageId.value!, payload)
+      added.push(key)
+    }
+  })
 }
 
-// Passo 5: copiar link compartilhável
+// A prévia mostra os contatos digitados e completa com exemplos.
+const previewBlocks = computed<PublicBlock[]>(() => [
+  { type: 'social', position: 0, config: { network: socialField.value.network, url: '#' } },
+  ...['Meu site', 'Fale comigo', isGamer.value ? 'Minha live' : 'Novidades'].map((label, i) => ({
+    type: 'link' as const,
+    position: i + 1,
+    config: { label, url: '#' },
+  })),
+])
+
+// ---- 4. Pronto ----
+const publicUrl = computed(() => `${origin}/${pageSlug.value}`)
 const { copy } = useClipboard()
 async function copyLink(): Promise<void> {
-  if (!createdPageSlug.value) return
-  await copy(`${origin}/${createdPageSlug.value}`)
+  await copy(publicUrl.value)
   toast.add({ title: 'Link copiado!', color: 'success' })
 }
 
-const stepMeta = [
-  { icon: 'i-lucide-party-popper', title: 'Boas-vindas' },
-  { icon: 'i-lucide-file-plus', title: 'Criar página' },
-  { icon: 'i-lucide-blocks', title: 'Adicionar blocos' },
-  { icon: 'i-lucide-globe', title: 'Publicar' },
-  { icon: 'i-lucide-share-2', title: 'Compartilhar' },
-]
-
-const currentMeta = computed(() => stepMeta[step.value - 1]!)
+async function goToEditor(): Promise<void> {
+  const id = pageId.value
+  emit('done') // marca como visto antes de sair, para o tutorial não voltar
+  if (id) await navigateTo(`/editor/${id}`)
+}
 </script>
 
 <template>
-  <UModal
-    :open="true"
-    :dismissible="false"
-    :ui="{ content: 'sm:max-w-lg' }"
-  >
-    <template #header>
-      <div class="w-full space-y-3 pr-2">
-        <!-- Progresso -->
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs text-gray-500 dark:text-gray-400">
-            {{ step }} / {{ TOTAL_STEPS }}
-          </span>
-          <button
-            type="button"
-            class="text-xs text-gray-500 underline-offset-2 hover:text-gray-600 hover:underline dark:hover:text-gray-300"
-            @click="emit('done')"
-          >
-            Pular tutorial
-          </button>
-        </div>
-        <div class="flex gap-1">
+  <UModal :open="true" :dismissible="false" :close="false" :title="current" :description="`Passo ${step} de ${steps.length}`" :ui="{ content: 'sm:max-w-lg' }">
+    <template #body>
+      <div class="-mt-2 mb-5 flex items-center gap-4">
+        <div class="flex flex-1 gap-1" aria-hidden="true">
           <div
-            v-for="(_, i) in stepMeta"
+            v-for="(_, i) in steps"
             :key="i"
-            class="h-1 flex-1 rounded-full transition-all duration-300"
+            class="h-1 flex-1 rounded-full transition-colors duration-300"
             :class="i < step ? 'bg-primary-500' : 'bg-gray-200 dark:bg-gray-700'"
           />
         </div>
-        <div class="flex items-center gap-2">
-          <UIcon :name="currentMeta.icon" class="size-5 shrink-0 text-primary-500" />
-          <span class="font-semibold">{{ currentMeta.title }}</span>
+        <button
+          v-if="step < steps.length"
+          type="button"
+          class="rounded text-xs text-gray-600 underline underline-offset-2 hover:text-gray-900 focus-visible:outline-2 dark:text-gray-400 dark:hover:text-gray-100"
+          @click="pageId ? goToEditor() : emit('done')"
+        >
+          {{ pageId ? 'Ir direto ao editor' : 'Pular tutorial' }}
+        </button>
+      </div>
+
+      <UAlert v-if="error" color="error" variant="soft" icon="i-lucide-triangle-alert" :description="error" class="mb-4" role="alert" />
+
+      <!-- 1. Página -->
+      <UForm v-if="step === 1" :state="form" :validate="validateCreate" class="space-y-4" @submit="onCreate">
+        <p class="text-sm text-gray-600 dark:text-gray-300">
+          Olá{{ firstName ? `, ${firstName}` : '' }}! Em um minuto sua página fica pronta.
+        </p>
+        <PageKindPicker v-model="form.kind" />
+        <UFormField label="Nome da página" name="title">
+          <UInput v-model="form.title" size="lg" placeholder="Seu nome ou da sua empresa" class="w-full" autofocus />
+        </UFormField>
+        <UFormField label="Endereço público" name="slug" :hint="`${origin.replace(/^https?:\/\//, '')}/${form.slug || 'meu-endereco'}`">
+          <UInput v-model="form.slug" size="lg" placeholder="meu-endereco" autocapitalize="off" spellcheck="false" class="w-full" />
+        </UFormField>
+        <UButton type="submit" size="lg" block :loading="busy">Continuar</UButton>
+      </UForm>
+
+      <!-- 2. Visual -->
+      <div v-else-if="step === 2" class="space-y-5">
+        <div class="mx-auto h-56 w-full max-w-[300px] overflow-hidden rounded-2xl ring-1 ring-gray-900/10" aria-hidden="true" inert>
+          <div class="h-[362px] w-[484px] origin-top-left scale-[0.62] overflow-hidden">
+            <LazyTemplateRenderer :template="template" :title="form.title" :theme="theme" :blocks="previewBlocks" preview />
+          </div>
         </div>
+        <KitPicker v-model="theme" :template="template" />
+      </div>
+
+      <!-- 3. Contatos -->
+      <UForm v-else-if="step === 3" id="onboarding-contacts" :state="contacts" :validate="validateContacts" class="space-y-4" @submit="saveContacts">
+        <p class="text-sm text-gray-600 dark:text-gray-300">Preencha o que tiver. O resto você coloca depois.</p>
+        <UFormField :label="socialField.label" name="social">
+          <UInput v-model="contacts.social" size="lg" :icon="socialField.icon" placeholder="@seu.usuario" autocapitalize="off" spellcheck="false" class="w-full" />
+        </UFormField>
+        <UFormField label="WhatsApp" name="whatsapp">
+          <UInput v-model="contacts.whatsapp" size="lg" icon="i-simple-icons-whatsapp" type="tel" inputmode="tel" placeholder="(11) 99999-9999" class="w-full" />
+        </UFormField>
+        <UFormField label="Site ou outro link" name="site">
+          <UInput v-model="contacts.site" size="lg" icon="i-lucide-link" inputmode="url" placeholder="meusite.com.br" autocapitalize="off" spellcheck="false" class="w-full" />
+        </UFormField>
+      </UForm>
+
+      <!-- 4. Pronto -->
+      <div v-else class="space-y-4 text-center">
+        <p class="text-sm text-gray-600 dark:text-gray-300">
+          Copie o link e coloque na bio do Instagram, do TikTok ou onde quiser. Dá para mudar tudo quando quiser.
+        </p>
+        <button
+          type="button"
+          class="flex w-full items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-3 text-sm transition hover:border-primary-400 focus-visible:outline-2 dark:border-gray-700 dark:bg-gray-800"
+          :aria-label="`Copiar o link ${publicUrl}`"
+          @click="copyLink"
+        >
+          <UIcon name="i-lucide-link" class="size-4 shrink-0 text-gray-500" />
+          <span class="min-w-0 flex-1 truncate text-left">{{ publicUrl.replace(/^https?:\/\//, '') }}</span>
+          <UIcon name="i-lucide-copy" class="size-4 shrink-0 text-gray-500" />
+        </button>
       </div>
     </template>
 
-    <template #body>
-      <!-- ── Passo 1: Boas-vindas ── -->
-      <div v-if="step === 1" class="space-y-5">
-        <div class="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
-          <div class="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary-50 dark:bg-primary-950/60">
-            <UIcon name="i-lucide-party-popper" class="size-7 text-primary-500" />
-          </div>
-          <div>
-            <h2 class="text-lg font-bold">
-              Bem-vindo{{ auth.user?.name ? `, ${auth.user.name.split(' ')[0]}` : '' }}! 🎉
-            </h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Você está a poucos passos de ter sua página de links pronta. Vamos começar?
-            </p>
-          </div>
-        </div>
-
-        <ul class="divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-gray-800 dark:border-gray-700">
-          <li
-            v-for="(s, i) in stepMeta"
-            :key="i"
-            class="flex items-center gap-3 px-4 py-3 text-sm"
-          >
-            <div class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-900/40">
-              <UIcon :name="s.icon" class="size-4 text-primary-500" />
-            </div>
-            <span class="text-gray-700 dark:text-gray-300">{{ s.title }}</span>
-          </li>
-        </ul>
-      </div>
-
-      <!-- ── Passo 2: Criar página ── -->
-      <div v-else-if="step === 2" class="space-y-4">
-        <p class="text-sm text-gray-500 dark:text-gray-400">
-          Escolha um nome e um endereço único para sua primeira página de links.
-        </p>
-        <UForm :state="form" :validate="validateCreate" class="space-y-3" @submit="onCreate">
-          <UAlert
-            v-if="createError"
-            color="error"
-            variant="soft"
-            icon="i-lucide-triangle-alert"
-            :description="createError"
-          />
-          <PageKindPicker v-model="form.kind" />
-          <UFormField label="Nome da página" name="title">
-            <UInput
-              v-model="form.title"
-              placeholder="Minha página"
-              class="w-full"
-              autofocus
-            />
-          </UFormField>
-          <UFormField
-            label="Endereço público"
-            name="slug"
-            :hint="`${origin}/${form.slug || 'meu-endereco'}`"
-          >
-            <UInput v-model="form.slug" placeholder="meu-endereco" class="w-full" />
-          </UFormField>
-          <!-- O botão de submit fica dentro do form para funcionar corretamente -->
-          <UButton
-            type="submit"
-            block
-            :loading="creating"
-            icon="i-lucide-plus"
-            class="mt-2"
-          >
-            Criar minha página
-          </UButton>
-        </UForm>
-      </div>
-
-      <!-- ── Passo 3: Adicionar blocos (guia) ── -->
-      <div v-else-if="step === 3" class="space-y-4">
-        <div class="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-950/40">
-          <UIcon name="i-lucide-check-circle" class="mt-0.5 size-5 shrink-0 text-green-600 dark:text-green-400" />
-          <div>
-            <p class="font-semibold text-green-800 dark:text-green-200">Página criada com sucesso!</p>
-            <p class="mt-0.5 text-sm text-green-700 dark:text-green-300">
-              Agora vamos adicionar conteúdo à sua página.
-            </p>
-          </div>
-        </div>
-        <p class="text-sm text-gray-600 dark:text-gray-300">
-          <strong>Blocos</strong> são os elementos da sua página. Clique em <strong>+ Adicionar</strong> no editor para criar:
-        </p>
-        <ul class="space-y-2">
-          <li v-for="item in [
-            { icon: 'i-lucide-link', label: 'Link', desc: 'Qualquer URL com título personalizado' },
-            { icon: 'i-lucide-at-sign', label: 'Social', desc: 'Instagram, TikTok, YouTube e mais' },
-            { icon: 'i-simple-icons-whatsapp', label: 'WhatsApp', desc: 'Botão de contato direto' },
-          ]" :key="item.label" class="flex items-center gap-3 text-sm">
-            <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 dark:bg-primary-900/40">
-              <UIcon :name="item.icon" class="size-4 text-primary-600 dark:text-primary-400" />
-            </div>
-            <span>
-              <strong class="text-gray-800 dark:text-gray-200">{{ item.label }}</strong>
-              <span class="text-gray-500 dark:text-gray-400"> — {{ item.desc }}</span>
-            </span>
-          </li>
-        </ul>
-      </div>
-
-      <!-- ── Passo 4: Publicar (guia) ── -->
-      <div v-else-if="step === 4" class="space-y-4">
-        <p class="text-sm text-gray-600 dark:text-gray-300">
-          Quando terminar de adicionar blocos, publique sua página para torná-la visível ao público.
-        </p>
-        <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800/60">
-          <p class="mb-3 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            No editor, use o toggle no topo:
-          </p>
-          <div class="flex items-center gap-3 text-sm">
-            <div class="flex items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm dark:bg-gray-900">
-              <div class="h-4 w-7 rounded-full bg-gray-200 dark:bg-gray-600" />
-              <span class="text-gray-500">Rascunho</span>
-            </div>
-            <UIcon name="i-lucide-arrow-right" class="size-4 shrink-0 text-gray-400" />
-            <div class="flex items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm ring-2 ring-primary-500 dark:bg-gray-900">
-              <div class="h-4 w-7 rounded-full bg-primary-500" />
-              <span class="font-semibold text-primary-600 dark:text-primary-400">Publicado</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ── Passo 5: Compartilhar ── -->
-      <div v-else-if="step === 5" class="space-y-4">
-        <div class="flex flex-col items-center gap-3 py-2 text-center">
-          <div class="flex size-14 items-center justify-center rounded-2xl bg-green-50 dark:bg-green-950/60">
-            <UIcon name="i-lucide-rocket" class="size-7 text-green-600" />
-          </div>
-          <div>
-            <h2 class="text-lg font-bold">Tudo pronto! 🚀</h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Depois de publicar, compartilhe o link da sua página em qualquer lugar.
-            </p>
-          </div>
-        </div>
-
-        <div
-          v-if="createdPageSlug"
-          class="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-gray-700 dark:bg-gray-800"
-        >
-          <UIcon name="i-lucide-link" class="size-4 shrink-0 text-gray-400" />
-          <span class="min-w-0 flex-1 truncate text-sm text-gray-600 dark:text-gray-300">
-            {{ origin }}/{{ createdPageSlug }}
-          </span>
-          <button
-            type="button"
-            class="shrink-0 text-gray-500 hover:text-primary-600 dark:hover:text-primary-400"
-            aria-label="Copiar link"
-            @click="copyLink"
-          >
-            <UIcon name="i-lucide-copy" class="size-4" />
-          </button>
-        </div>
-      </div>
-    </template>
-
-    <template #footer>
-      <div class="flex w-full items-center gap-2">
-        <!-- Voltar (passos 3, 4, 5 podem voltar; mas passo 3 volta pra 2 não faz sentido após criar) -->
-        <UButton
-          v-if="step === 4 || step === 5"
-          variant="ghost"
-          color="neutral"
-          icon="i-lucide-arrow-left"
-          @click="step--"
-        >
-          Voltar
-        </UButton>
-
-        <div class="flex-1" />
-
-        <!-- Passo 1 -->
-        <UButton v-if="step === 1" @click="step = 2">
-          Começar
-          <template #trailing>
-            <UIcon name="i-lucide-arrow-right" class="size-4" />
-          </template>
-        </UButton>
-
-        <!-- Passo 2: sem botão na footer — o submit fica dentro do UForm no body -->
-
-        <!-- Passo 3 -->
-        <UButton v-else-if="step === 3" @click="step = 4">
-          Próximo
-          <template #trailing>
-            <UIcon name="i-lucide-arrow-right" class="size-4" />
-          </template>
-        </UButton>
-
-        <!-- Passo 4 -->
-        <UButton v-else-if="step === 4" @click="step = 5">
-          Próximo
-          <template #trailing>
-            <UIcon name="i-lucide-arrow-right" class="size-4" />
-          </template>
-        </UButton>
-
-        <!-- Passo 5 -->
-        <template v-else-if="step === 5">
-          <UButton variant="ghost" color="neutral" @click="emit('done')">
-            Fechar
-          </UButton>
-          <UButton icon="i-lucide-pencil" color="primary" @click="goToEditor">
-            Abrir editor
-          </UButton>
+    <template v-if="step > 1" #footer>
+      <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <UButton v-if="step === 2" size="lg" block :loading="busy" @click="saveLook">Continuar</UButton>
+        <UButton v-else-if="step === 3" size="lg" block type="submit" form="onboarding-contacts" :loading="busy">Continuar</UButton>
+        <template v-else>
+          <UButton size="lg" variant="ghost" color="neutral" class="justify-center" icon="i-lucide-pencil" @click="goToEditor">Continuar editando</UButton>
+          <UButton size="lg" class="justify-center" icon="i-lucide-external-link" :href="publicUrl" target="_blank">Ver minha página</UButton>
         </template>
       </div>
     </template>

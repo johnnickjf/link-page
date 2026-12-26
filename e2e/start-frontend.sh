@@ -17,5 +17,6 @@ if [ "${E2E_SKIP_BUILD:-0}" != "1" ] || [ ! -f .output/server/index.mjs ]; then
   rm -rf .nuxt .output
   NODE_ENV=production npx nuxt build >/dev/null
 fi
+[ "${E2E_BUILD_ONLY:-0}" = "1" ] && exit 0
 export PORT=3100 HOST=127.0.0.1 NITRO_PORT=3100 NITRO_HOST=127.0.0.1
 exec node .output/server/index.mjs

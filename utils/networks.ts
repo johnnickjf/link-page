@@ -81,3 +81,13 @@ export function whatsappPhoneFromUrl(raw?: string | null): string | null {
   const digits = phone.replace(/\D/g, '')
   return digits.length >= 10 && digits.length <= 15 ? digits : null
 }
+
+/**
+ * Número para o wa.me. Celular ou fixo brasileiro digitado só com DDD ganha o 55, que é o
+ * que falta para o link abrir; com "+" ou outro formato, fica como veio.
+ */
+export function whatsappNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, '')
+  if (raw.trim().startsWith('+')) return digits
+  return /^[1-9]{2}(9\d{8}|[2-5]\d{7})$/.test(digits) ? `55${digits}` : digits
+}
