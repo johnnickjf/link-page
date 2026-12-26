@@ -6,27 +6,9 @@ const props = defineProps<{ config: GameIdConfig }>()
 const info = computed(() => PLATFORMS[props.config.platform] ?? PLATFORMS.other)
 const href = computed(() => safeUrl(props.config.url))
 const label = computed(() => props.config.label || info.value.label)
-const copied = ref(false)
 
 // Sem página pública de perfil (PSN, Riot...), o gesto útil é copiar o ID.
-async function copy(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(props.config.handle)
-  } catch {
-    const area = document.createElement('textarea')
-    area.value = props.config.handle
-    area.style.position = 'fixed'
-    area.style.opacity = '0'
-    document.body.append(area)
-    area.select()
-    document.execCommand('copy')
-    area.remove()
-  }
-  copied.value = true
-  setTimeout(() => {
-    copied.value = false
-  }, 1800)
-}
+const { copied, copy } = useCopy()
 </script>
 
 <template>
@@ -49,7 +31,7 @@ async function copy(): Promise<void> {
     type="button"
     class="lp-link lp-gameid"
     :aria-label="`Copiar ${label}: ${config.handle}`"
-    @click="copy"
+    @click="copy(config.handle)"
   >
     <UIcon :name="info.icon" class="size-5 shrink-0" />
     <span class="lp-gameid__text">

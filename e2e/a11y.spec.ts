@@ -15,6 +15,7 @@ const PAGES = [
   ...TEMPLATES.map((t) => `/tpl-${t}`),
   ...TEMPLATES.map((t) => `/na-${t}`),
   ...TEMPLATES.map((t) => `/gf-${t}`),
+  ...TEMPLATES.map((t) => `/biz-${t}`),
   ...TEMPLATES.map((t) => `/lvl-${t}`),
   ...TEMPLATES.map((t) => `/foto-cover-${t}`),
   '/bg-bolinhas',

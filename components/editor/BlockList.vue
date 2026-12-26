@@ -39,6 +39,8 @@ const ICONS: Record<Block['type'], string> = {
   games: 'i-lucide-joystick',
   badges: 'i-lucide-trophy',
   embed: 'i-lucide-tv',
+  pix: 'i-simple-icons-pix',
+  services: 'i-lucide-tags',
 }
 
 function blockTitle(b: Block): string {
@@ -54,6 +56,8 @@ function blockTitle(b: Block): string {
     case 'games': return b.config.title || 'Jogos'
     case 'badges': return b.config.title || 'Conquistas'
     case 'embed': return b.config.label || EMBED_PROVIDERS[b.config.provider]?.label || 'Stream'
+    case 'pix': return b.config.label || 'Pix'
+    case 'services': return b.config.title || 'Serviços'
   }
 }
 
@@ -70,6 +74,8 @@ function blockSubtitle(b: Block): string {
     case 'games': return b.config.items.map((g) => g.name).join(', ')
     case 'badges': return b.config.items.map((x) => x.title).join(', ')
     case 'embed': return b.config.value
+    case 'pix': return `Para ${b.config.name}`
+    case 'services': return b.config.items.map((x) => x.name).join(', ')
   }
 }
 

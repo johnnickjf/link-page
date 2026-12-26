@@ -15,6 +15,11 @@ import type {
   LinkConfig,
   MapConfig,
   PageKind,
+  PixConfig,
+  PixForm,
+  ServiceItem,
+  ServicesConfig,
+  ServicesForm,
   SocialConfig,
   TextConfig,
   WhatsappConfig,
@@ -28,6 +33,10 @@ const props = defineProps<{
   tabId?: ID | null
   /** Em perfil gamer, os tipos gamer aparecem primeiro. */
   pageKind?: PageKind
+  /** Bloco novo de serviços já com estes nomes, para a pessoa conferir. */
+  serviceNames?: string[]
+  /** WhatsApp que já está na página, para não digitar de novo. */
+  phone?: string
 }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ saved: [block: Block] }>()
@@ -56,6 +65,8 @@ const TYPES: { value: BlockType; label: string; icon: string }[] = [
   { value: 'link', label: 'Link', icon: 'i-lucide-link' },
   { value: 'social', label: 'Rede social', icon: 'i-lucide-at-sign' },
   { value: 'whatsapp', label: 'WhatsApp', icon: 'i-simple-icons-whatsapp' },
+  { value: 'pix', label: 'Pix', icon: 'i-simple-icons-pix' },
+  { value: 'services', label: 'Serviços', icon: 'i-lucide-tags' },
   { value: 'email', label: 'E-mail', icon: 'i-lucide-mail' },
   { value: 'text', label: 'Texto', icon: 'i-lucide-type' },
   { value: 'image', label: 'Imagem', icon: 'i-lucide-image' },
@@ -121,6 +132,8 @@ function blankForm() {
     games: { title: '', items: [blankGame()] } as { title: string, items: GameRow[] },
     badges: { title: '', items: [blankBadge()] },
     embed: { provider: 'twitch', value: '', label: '' } as EmbedConfig,
+    pix: { kind: 'random', value: '', name: '', amount: '', label: '' } as PixForm,
+    services: { title: '', phone: '', items: [{ name: '', price: '', details: '' }], booking: false } as ServicesForm,
   }
 }
 const orderedTypes = computed(() => {
@@ -191,7 +204,16 @@ watch(open, (isOpen) => {
   error.value = null
   Object.assign(form, blankForm())
   const b = props.block
-  if (!b) return
+  if (!b) {
+    form.pix.name = auth.user?.name ?? ''
+    if (props.serviceNames?.length) {
+      form.type = 'services'
+      form.services.title = 'Serviços'
+      form.services.phone = props.phone ?? ''
+      form.services.items = props.serviceNames.map((name) => ({ name, price: '', details: '' }))
+    }
+    return
+  }
   form.type = b.type
   form.is_active = b.is_active
   if (b.type === 'link') Object.assign(form.link, b.config)
@@ -209,6 +231,16 @@ watch(open, (isOpen) => {
   } else if (b.type === 'badges') {
     form.badges.title = b.config.title ?? ''
     form.badges.items = b.config.items.map((x) => ({ ...blankBadge(), ...x }))
+  } else if (b.type === 'pix') {
+    const { kind, value, name, amount, label } = b.config
+    form.pix = { kind, value, name, amount: priceInput(amount), label: label ?? '' }
+  } else if (b.type === 'services') {
+    form.services = {
+      title: b.config.title ?? '',
+      phone: b.config.phone,
+      items: b.config.items.map((x) => ({ name: x.name, price: priceInput(x.price), details: x.details ?? '' })),
+      booking: b.config.booking ?? false,
+    }
   }
 })
 
@@ -290,6 +322,31 @@ function buildConfig() {
       if (form.embed.label?.trim()) c.label = form.embed.label.trim()
       return c
     }
+    case 'pix': {
+      const c: Omit<PixConfig, 'code'> = { kind: form.pix.kind, value: form.pix.value.trim(), name: form.pix.name.trim() }
+      const amount = parsePrice(form.pix.amount)
+      if (amount && c.kind !== 'code') c.amount = amount
+      if (form.pix.label.trim()) c.label = form.pix.label.trim()
+      // O código do QR é montado no servidor.
+      return c as PixConfig
+    }
+    case 'services': {
+      const c: ServicesConfig = {
+        phone: whatsappNumber(form.services.phone),
+        items: form.services.items
+          .filter((x) => x.name.trim())
+          .map((x) => {
+            const item: ServiceItem = { name: x.name.trim() }
+            const price = parsePrice(x.price)
+            if (price) item.price = price
+            if (x.details.trim()) item.details = x.details.trim()
+            return item
+          }),
+        booking: form.services.booking,
+      }
+      if (form.services.title.trim()) c.title = form.services.title.trim()
+      return c
+    }
   }
 }
 
@@ -321,6 +378,19 @@ function validate(): string | null {
     case 'embed':
       if (!form.embed.value.trim()) return 'Informe o canal, vídeo ou servidor'
       break
+    case 'pix':
+      if (!form.pix.value.trim()) return form.pix.kind === 'code' ? 'Cole o código Pix do seu banco' : 'Informe a chave Pix'
+      if (form.pix.kind !== 'code' && !form.pix.name.trim()) return 'Informe o nome de quem recebe'
+      if (Number.isNaN(parsePrice(form.pix.amount))) return 'Valor inválido. Escreva como 50 ou 50,00'
+      break
+    case 'services': {
+      if (whatsappNumber(form.services.phone).length < 12) return 'Informe o WhatsApp com DDD'
+      const filled = form.services.items.filter((x) => x.name.trim())
+      if (!filled.length) return 'Adicione ao menos um serviço'
+      const wrong = filled.find((x) => Number.isNaN(parsePrice(x.price)))
+      if (wrong) return `Preço inválido em “${wrong.name.trim()}”. Escreva como 40 ou 39,90`
+      break
+    }
     case 'text':
       if (!form.text.content.trim()) return 'Escreva o texto'
       break
@@ -691,6 +761,9 @@ async function submit(): Promise<void> {
             <UInput v-model="form.embed.label" maxlength="60" :placeholder="EMBED_PROVIDERS[form.embed.provider].cta" class="w-full" />
           </UFormField>
         </template>
+
+        <PixFields v-else-if="form.type === 'pix'" v-model="form.pix" />
+        <ServicesFields v-else-if="form.type === 'services'" v-model="form.services" />
 
         <USwitch v-model="form.is_active" label="Ativo" />
       </div>

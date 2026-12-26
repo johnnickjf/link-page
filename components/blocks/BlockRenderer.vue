@@ -17,4 +17,6 @@ defineProps<{ block: PublicBlock }>()
   <GamesBlock v-else-if="block.type === 'games'" :config="block.config" />
   <BadgesBlock v-else-if="block.type === 'badges'" :config="block.config" />
   <EmbedBlock v-else-if="block.type === 'embed'" :config="block.config" :data-block-id="block.id" />
+  <PixBlock v-else-if="block.type === 'pix'" :config="block.config" :data-block-id="block.id" />
+  <ServicesBlock v-else-if="block.type === 'services'" :config="block.config" :data-block-id="block.id" />
 </template>
