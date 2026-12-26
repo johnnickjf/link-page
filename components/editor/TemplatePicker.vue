@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { PageKind, Template } from '~/types/api'
+import type { LookFilter } from '~/utils/looks'
 
 const model = defineModel<string>({ required: true })
+const filter = defineModel<LookFilter>('filter', { required: true })
 const emit = defineEmits<{ change: [id: string] }>()
 const props = defineProps<{ pageKind?: PageKind }>()
 
@@ -37,12 +39,14 @@ onMounted(() => {
 
 // Em perfil gamer, os temas gamer aparecem primeiro.
 const ordered = computed(() => {
-  if (props.pageKind !== 'gamer') return templates.value
+  const shown = templates.value.filter((t) => matchesLook(templateLook(t), filter.value))
+  if (props.pageKind !== 'gamer') return shown
   return [
-    ...templates.value.filter((t) => t.category === 'gamer'),
-    ...templates.value.filter((t) => t.category !== 'gamer'),
+    ...shown.filter((t) => t.category === 'gamer'),
+    ...shown.filter((t) => t.category !== 'gamer'),
   ]
 })
+const active = computed(() => templates.value.find((t) => t.id === model.value))
 
 function planLabel(t: Template): string {
   return t.plan === 'gamer' ? 'Gamer' : 'Premium'
@@ -64,11 +68,12 @@ function select(t: Template): void {
 </script>
 
 <template>
-  <UCard>
+  <UCard data-look-section>
     <template #header>
       <div class="flex items-center gap-2">
         <UIcon name="i-lucide-layout-template" class="size-4 text-gray-500" />
         <h2 class="font-display font-semibold">Tema</h2>
+        <LookCurrent v-if="active" v-model:filter="filter" :name="active.name" :look="templateLook(active)" class="ml-auto text-right" />
       </div>
     </template>
 
@@ -140,5 +145,6 @@ function select(t: Template): void {
         />
       </button>
     </div>
+    <LookNext v-model="filter" />
   </UCard>
 </template>

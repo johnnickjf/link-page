@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { LookFilter } from '~/utils/looks'
 import type { Block, GamerProfile, ID, PageKind, PageProgress, PageTab, PublicBlock, Theme } from '~/types/api'
 
 definePageMeta({ middleware: 'auth' })
@@ -22,6 +23,9 @@ const EDITOR_TABS = [
   { value: 'share', label: 'Compartilhar', icon: 'i-lucide-share-2' },
 ] as const
 const editorTab = ref<(typeof EDITOR_TABS)[number]['value']>('content')
+
+// Categoria dos estilos na aba Visual: abre na do plano da pessoa.
+const lookFilter = ref<LookFilter>(lookForPlan(auth.user?.plan, auth.isSuperadmin))
 
 // Estado editável — alimenta o preview ao vivo.
 const title = ref('')
@@ -682,11 +686,14 @@ async function copyPublicUrl(): Promise<void> {
             </div>
           </div>
 
-          <TemplatePicker v-model="template" :page-kind="kind" @change="saveTemplate" />
+          <LookFilterBar v-model="lookFilter" />
+
+          <TemplatePicker v-model="template" v-model:filter="lookFilter" :page-kind="kind" @change="saveTemplate" />
 
           <AppearanceForm
             ref="appearance"
             v-model="theme"
+            v-model:filter="lookFilter"
             :template="template"
             :avatar-url="avatarUrl"
             :saving="savingAppearance"

@@ -1,10 +1,12 @@
 import type { Theme } from '~/types/api'
+import { BACKGROUND_PRESETS, type BackgroundPreset } from './backgrounds'
+import type { LookCategory, LookItem } from './looks'
 
 /**
  * Combinações prontas: um toque escolhe fundo, cor e formato dos botões. Servem em
- * qualquer tema e plano, porque só usam fundos do Free, e a cor do texto vem do próprio
- * fundo (ver useTemplateLayout). O teste e2e/looks.spec.ts confere o contraste de cada uma
- * nos 14 temas.
+ * qualquer tema, e a cor do texto vem do próprio fundo (ver useTemplateLayout). O plano de
+ * cada uma é o do fundo que ela usa. O teste e2e/looks.spec.ts confere o contraste de cada
+ * uma nos 14 temas.
  */
 export interface Kit {
   id: string
@@ -13,6 +15,8 @@ export interface Kit {
   style: NonNullable<Theme['button_style']>
   button: string
   text: string
+  /** Outras categorias da aba Visual em que ela aparece, além da do plano. */
+  also?: LookCategory[]
 }
 
 export const KITS: Kit[] = [
@@ -25,9 +29,29 @@ export const KITS: Kit[] = [
   { id: 'grafite', name: 'Grafite e ouro', background: 'carbono', style: 'rounded', button: '#e3b54f', text: '#1b1406' },
   { id: 'fim-de-tarde', name: 'Fim de tarde', background: 'por-do-sol', style: 'pill', button: '#ffdba6', text: '#4a1a3f' },
   { id: 'luar', name: 'Luar', background: 'noite', style: 'rounded', button: '#f3e9c6', text: '#1a2252' },
-  { id: 'hacker', name: 'Hacker', background: 'codigo', style: 'square', button: '#2bd672', text: '#02140a' },
-  { id: 'arena', name: 'Arena', background: 'arena', style: 'square', button: '#4de3ff', text: '#0b0620' },
+  { id: 'hacker', name: 'Hacker', background: 'codigo', style: 'square', button: '#2bd672', text: '#02140a', also: ['gamer'] },
+  { id: 'arena', name: 'Arena', background: 'arena', style: 'square', button: '#4de3ff', text: '#0b0620', also: ['gamer'] },
+
+  { id: 'boreal', name: 'Boreal', background: 'aurora-viva', style: 'pill', button: '#7ef0c5', text: '#052019' },
+  { id: 'violeta', name: 'Violeta', background: 'aurora-viva', style: 'rounded', button: '#c9b5ff', text: '#1b1140' },
+  { id: 'brisa', name: 'Brisa', background: 'mare', style: 'pill', button: '#0b6477', text: '#ffffff' },
+  { id: 'coral', name: 'Coral', background: 'mare', style: 'rounded', button: '#b4382a', text: '#ffffff' },
+  { id: 'chiclete', name: 'Chiclete', background: 'bolhas', style: 'pill', button: '#a21d6e', text: '#ffffff' },
+  { id: 'rede', name: 'Rede azul', background: 'conexoes', style: 'rounded', button: '#5fd0ff', text: '#04202f' },
+  { id: 'marfim', name: 'Marfim', background: 'conexoes', style: 'square', button: '#f5efe0', text: '#1b1a16' },
+
+  { id: 'sistema', name: 'Sistema', background: 'chuva-codigo', style: 'square', button: '#39ff88', text: '#02140a' },
+  { id: 'fosforo', name: 'Fósforo', background: 'chuva-codigo', style: 'square', button: '#ffc94d', text: '#1c1200' },
+  { id: 'synthwave', name: 'Synthwave', background: 'grade-neon', style: 'rounded', button: '#ff5fcf', text: '#25021c' },
+  { id: 'orbita', name: 'Órbita', background: 'hiperespaco', style: 'pill', button: '#c9d4ff', text: '#0d1230' },
+  { id: 'forja', name: 'Forja', background: 'brasas', style: 'square', button: '#ff8a3c', text: '#2a0d00' },
 ]
+
+/** Plano e categorias da combinação (o plano vem do fundo). */
+export function kitLook(kit: Kit): LookItem {
+  const plan = BACKGROUND_PRESETS.find((b) => b.id === kit.background)?.plan ?? 'free'
+  return { plan, also: kit.also }
+}
 
 /** Campos que uma combinação controla. O resto do tema (fonte, foto, nível…) fica. */
 const KIT_FIELDS = [

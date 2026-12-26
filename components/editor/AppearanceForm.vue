@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { Theme } from '~/types/api'
+import type { LookFilter } from '~/utils/looks'
 
 // v-model = objeto theme (alimenta o preview ao vivo); "Salvar" persiste via PUT.
 const theme = defineModel<Theme>({ required: true })
+const filter = defineModel<LookFilter>('filter', { required: true })
 defineProps<{ saving?: boolean; template: string; avatarUrl?: string }>()
 const emit = defineEmits<{ save: [] }>()
 
@@ -107,9 +109,9 @@ const FONTS = [
     </template>
 
     <div class="space-y-6">
-      <KitPicker v-model="quickTheme" :template="template" />
       <PhotoShapePicker v-model="quickTheme" :avatar-url="avatarUrl" />
-      <BackgroundPicker v-model="quickTheme" :template="template" />
+      <KitPicker v-model="quickTheme" v-model:filter="filter" :template="template" />
+      <BackgroundPicker v-model="quickTheme" v-model:filter="filter" :template="template" />
 
       <!-- Ajustes finos: para quem quer mexer em cada detalhe. -->
       <div class="rounded-xl border border-gray-200 dark:border-gray-700">

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import type { Theme } from '~/types/api'
 import { backgroundThumb } from '~/utils/backgroundArt'
+import type { LookFilter, LookItem } from '~/utils/looks'
 
 // Fundos prontos (estáticos em todos os planos, animados nos pagos) e, no Premium, cor,
 // gradiente ou imagem próprios.
 const theme = defineModel<Theme>({ required: true })
+const filter = defineModel<LookFilter>('filter', { required: true })
 const props = defineProps<{ template: string }>()
 
 const auth = useAuthStore()
@@ -12,8 +14,18 @@ const { uploadImage } = useImageUpload()
 const { open: openPremiumUpsell } = usePremiumUpsell()
 const canCustom = computed(() => auth.canUseFeature('custom_background'))
 
-const still = BACKGROUND_PRESETS.filter((b) => !b.animated)
-const animated = BACKGROUND_PRESETS.filter((b) => b.animated)
+const shown = computed(() => BACKGROUND_PRESETS.filter((b) => matchesLook(b, filter.value)))
+const still = computed(() => shown.value.filter((b) => !b.animated))
+const animated = computed(() => shown.value.filter((b) => b.animated))
+
+const CUSTOM: LookItem = { plan: 'premium' }
+const isCustom = computed(() => CUSTOM_TYPES.some((t) => t.value === theme.value.background_type))
+const showCustom = computed(() => isCustom.value || matchesLook(CUSTOM, filter.value))
+const current = computed<{ name: string, look?: LookItem }>(() => {
+  const preset = backgroundPreset(theme.value)
+  if (preset) return { name: preset.name, look: preset }
+  return { name: isCustom.value ? 'fundo que você criou' : 'fundo do tema' }
+})
 const original = computed(() => templateSwatch(props.template))
 
 const CUSTOM_TYPES = [
@@ -52,8 +64,9 @@ const isActive = (b: BackgroundPreset) =>
 </script>
 
 <template>
-  <div>
-    <h3 id="bg-title" class="mb-3 text-sm font-medium">Fundo</h3>
+  <div data-look-section>
+    <h3 id="bg-title" class="text-sm font-medium">Fundo</h3>
+    <LookCurrent v-model:filter="filter" class="mb-3" :name="current.name" :look="current.look" />
 
     <div role="radiogroup" aria-labelledby="bg-title" class="space-y-4" data-testid="backgrounds">
       <div class="grid grid-cols-4 gap-x-2 gap-y-3">
@@ -76,7 +89,7 @@ const isActive = (b: BackgroundPreset) =>
         </button>
       </div>
 
-      <div>
+      <div v-if="animated.length">
         <p class="mb-2 text-xs font-medium text-gray-600 dark:text-gray-300">Animados</p>
         <div class="grid grid-cols-4 gap-x-2 gap-y-3">
           <button
@@ -90,21 +103,18 @@ const isActive = (b: BackgroundPreset) =>
             @click="choose(b)"
           >
             <span class="look-tile" :class="{ 'look-tile--on': isActive(b) }" :style="{ background: backgroundThumb(b.id, b.base) }">
-              <span v-if="isLocked(b)" class="absolute bottom-1 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold text-gray-900 shadow">
-                <UIcon name="i-lucide-lock" class="size-2.5" aria-hidden="true" />
-                {{ b.plan === 'gamer' ? 'Gamer' : 'Premium' }}
-              </span>
-              <span v-else class="absolute bottom-1 right-1 flex size-5 items-center justify-center rounded-full bg-white text-gray-900 shadow">
+              <span class="absolute bottom-1 right-1 flex size-5 items-center justify-center rounded-full bg-white text-gray-900 shadow">
                 <UIcon name="i-lucide-play" class="size-2.5" aria-hidden="true" />
               </span>
             </span>
             <span class="look-label">{{ b.name }}</span>
+            <LookPlanTag v-if="isLocked(b)" :plan="b.plan" />
           </button>
         </div>
       </div>
     </div>
 
-    <div class="mt-4">
+    <div v-if="showCustom" class="mt-4">
       <p class="mb-2 flex items-center gap-2 text-xs font-medium text-gray-600 dark:text-gray-300">
         Faça o seu
         <UBadge v-if="!canCustom" color="primary" variant="subtle" size="sm">Premium</UBadge>
@@ -155,5 +165,6 @@ const isActive = (b: BackgroundPreset) =>
         />
       </div>
     </div>
+    <LookNext v-model="filter" />
   </div>
 </template>
