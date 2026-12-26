@@ -25,9 +25,7 @@ test('cada área tem versão grátis de verdade, Premium de verdade e no máximo
       const kit = KITS.find((k) => k.id === look.kit)
       if (look.kit) expect(kit, p.id).toBeTruthy()
       if (!kit) continue
-      // O que o modelo usa aparece na categoria Profissões.
-      expect(kitLook(kit).also, `${p.id}: ${kit.id}`).toContain('professions')
-      expect(BACKGROUND_PRESETS.find((b) => b.id === kit.background)!.also ?? [], kit.background).toBeDefined()
+      expect(BACKGROUND_PRESETS.some((b) => b.id === kit.background), kit.background).toBe(true)
     }
     expect(free.has(p.free.template), p.id).toBe(true)
     expect(kitLook(KITS.find((k) => k.id === p.free.kit)!).plan, p.id).toBe('free')
@@ -159,7 +157,16 @@ test('editor: o modelo troca só o visual, e os serviços passam pela pessoa', a
 
   await page.getByRole('link', { name: /Editar/ }).first().click()
   await page.getByRole('tab', { name: 'Visual' }).click()
-  await page.locator('[data-look="professions"]').click()
+  // Os modelos ficam fora das categorias: o cartão continua lá em qualquer uma delas.
+  const models = page.getByTestId('area-models-toggle')
+  await expect(models).toHaveAttribute('aria-expanded', 'false')
+  await expect(models).toContainText('Profissões')
+  for (const id of ['premium', 'gamer', 'standard']) {
+    await page.locator(`[data-look="${id}"]`).click()
+    await expect(models).toBeVisible()
+  }
+  await models.click()
+  await expect(models).toHaveAttribute('aria-expanded', 'true')
   const preview = page.locator('.lp-root').locator('visible=true').first()
   await page.locator('[data-profession="confeitaria"]').click()
   await expect(preview).toHaveClass(/classic-root/)
@@ -170,6 +177,13 @@ test('editor: o modelo troca só o visual, e os serviços passam pela pessoa', a
   await page.getByRole('button', { name: 'Desfazer' }).first().click()
   await expect(page.locator('.classic-root').locator('visible=true').first()).toBeVisible()
   expect(await blocks()).toBe(before)
+
+  // O modelo é só um começo: dá para trocar a combinação e o tema por cima dele.
+  await page.locator('[data-kit="pessego"]').click()
+  await expect(page.locator('[data-kit="pessego"]')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('.classic-root').locator('visible=true').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Desfazer' }).first().click()
+  await expect(page.locator('[data-kit="doce"]')).toHaveAttribute('aria-checked', 'true')
 
   // Os serviços abrem no formulário, sem preço, e nada entra se a pessoa desistir.
   await page.getByTestId('profession-services').click()
