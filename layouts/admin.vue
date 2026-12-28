@@ -50,24 +50,25 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
           <div class="flex size-7 items-center justify-center rounded-md bg-primary-600 text-white">
             <UIcon name="i-lucide-shield" class="size-4" />
           </div>
-          <span class="hidden sm:inline">LinkLand</span>
+          <span class="hidden xl:inline">LinkLand</span>
           <UBadge color="primary" variant="subtle" size="sm" class="hidden sm:inline-flex">Admin</UBadge>
         </NuxtLink>
 
         <!-- Nav -->
-        <!-- No celular, os itens rolam na horizontal em vez de empurrar o menu para fora. -->
-        <nav ref="navEl" aria-label="Seções do painel" class="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto">
+        <!-- No computador cabem todas as seções. Em telas menores o menu desliza, sem barra:
+             a borda esmaecida mostra que há mais. -->
+        <nav ref="navEl" aria-label="Seções do painel" class="admin-nav flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto">
           <NuxtLink
             v-for="item in nav"
             :key="item.to"
             :to="item.to"
             :data-active="isActive(item.to)"
-            class="flex shrink-0 items-center gap-1.5 border-b-2 px-2 py-3.5 text-sm transition sm:px-3"
+            class="flex shrink-0 items-center gap-1.5 border-b-2 px-2 py-3.5 text-sm transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500"
             :class="isActive(item.to)
               ? 'border-primary-600 font-semibold text-primary-600 dark:border-primary-400 dark:text-primary-400'
               : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'"
           >
-            <UIcon :name="item.icon" class="size-4 shrink-0" />
+            <UIcon :name="item.icon" class="size-4 shrink-0 lg:hidden" />
             <span>{{ item.label }}</span>
           </NuxtLink>
         </nav>
@@ -90,7 +91,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
           <UDropdownMenu :items="menuItems">
             <UButton color="neutral" variant="ghost" size="sm" aria-label="Menu da conta" trailing-icon="i-lucide-chevron-down">
               <UAvatar icon="i-lucide-user" size="2xs" />
-              <span class="hidden md:inline">{{ auth.user?.name || 'Admin' }}</span>
+              <span class="hidden max-w-20 truncate xl:inline">{{ auth.user?.name || 'Admin' }}</span>
             </UButton>
           </UDropdownMenu>
         </div>
@@ -103,3 +104,18 @@ const menuItems = computed<DropdownMenuItem[][]>(() => [
     </main>
   </div>
 </template>
+
+<style scoped>
+.admin-nav {
+  scrollbar-width: none;
+}
+.admin-nav::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 1023.98px) {
+  .admin-nav {
+    padding-inline: 1rem;
+    mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1.5rem), transparent);
+  }
+}
+</style>
