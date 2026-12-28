@@ -153,6 +153,11 @@ useHead({ title: 'Política de Privacidade · LinkLand' })
             <td>EUA</td>
           </tr>
           <tr>
+            <td><strong>Amazon Web Services (Amazon SES)</strong></td>
+            <td>Envio de e-mails</td>
+            <td>EUA</td>
+          </tr>
+          <tr>
             <td><strong>Resend</strong></td>
             <td>Envio de e-mails</td>
             <td>EUA</td>
@@ -240,7 +245,7 @@ useHead({ title: 'Política de Privacidade · LinkLand' })
 
       <h2>8. Transferência Internacional de Dados</h2>
       <p>
-        Alguns de nossos fornecedores (Stripe, Cloudinary, Resend) têm infraestrutura nos Estados
+        Alguns de nossos fornecedores (Stripe, Cloudinary, Amazon Web Services, Resend) têm infraestrutura nos Estados
         Unidos. Essas transferências são realizadas em conformidade com o art. 33 da LGPD, mediante
         garantias contratuais adequadas (SCCs — Standard Contractual Clauses adotadas pela Comissão
         Europeia e reconhecidas como mecanismo válido).

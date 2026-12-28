@@ -171,3 +171,12 @@ test.describe('celular', () => {
     await expect(stage.locator('.stage-phone')).toHaveCount(1)
   })
 })
+
+test('o rodapé do site leva ao Instagram oficial', async ({ page }) => {
+  for (const path of ['/', '/gamer', '/termos']) {
+    await page.goto(path)
+    const link = page.getByRole('contentinfo').getByRole('link', { name: 'LinkLand no Instagram' })
+    await expect(link).toHaveAttribute('href', 'https://www.instagram.com/linkland.me/')
+    await expect(link).toHaveAttribute('rel', /noopener/)
+  }
+})

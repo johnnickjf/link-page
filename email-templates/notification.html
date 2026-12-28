@@ -77,7 +77,7 @@
                 <div style="border-top:1px solid #ececf1; padding-top:20px;">
                   <p style="margin:0; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:12px; line-height:1.6; color:#9ca3af;">
                     Enviado por LinkLand · você está recebendo porque tem uma conta conosco.<br />
-                    © {{ year }} LinkLand
+                    © {{ year }} LinkLand{% if instagram_url %} · <a href="{{ instagram_url }}" target="_blank" style="color:#9ca3af; text-decoration:underline;">Instagram {{ instagram_handle }}</a>{% endif %}
                   </p>
                 </div>
               </td>

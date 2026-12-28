@@ -6,6 +6,7 @@ export const TERMS_VERSION = '2026-12-26'
 export const TERMS_DATE_LABEL = '26 de dezembro de 2026'
 
 export const CONTACT_EMAIL = 'contato@linkland.me'
+export const INSTAGRAM_URL = 'https://www.instagram.com/linkland.me/'
 
 /** Motivos de denúncia (os mesmos do backend, em moderation/schemas). */
 export const REPORT_REASONS = [

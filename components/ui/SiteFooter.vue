@@ -7,6 +7,19 @@
             <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">
               Todos os seus links numa página só — bonita, rápida e brasileira.
             </p>
+            <a
+              :href="INSTAGRAM_URL"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkLand no Instagram: @linkland.me"
+              data-gtm-category="rodape"
+              data-gtm-action="click_rodape"
+              data-gtm-label="Instagram"
+              class="mt-4 inline-flex items-center gap-2 text-sm font-medium text-gray-700 transition hover:text-gray-900 dark:text-gray-300 dark:hover:text-gray-100"
+            >
+              <UIcon name="i-simple-icons-instagram" class="size-5" aria-hidden="true" />
+              @linkland.me
+            </a>
           </div>
 
           <div class="flex gap-14 text-sm">
