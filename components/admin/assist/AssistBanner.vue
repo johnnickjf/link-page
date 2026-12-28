@@ -7,7 +7,7 @@ defineProps<{ owner: AssistedOwner }>()
 
 <template>
   <div
-    class="sticky top-[49px] z-[35] -mx-5 -mt-6 flex items-center gap-3 border-b-2 border-amber-500 bg-amber-100 px-5 py-2 text-amber-950 sm:-mt-8 xl:mx-0 xl:rounded-b-xl xl:border-x-2 dark:bg-amber-950 dark:text-amber-50"
+    class="sticky top-[52px] z-[35] -mx-5 -mt-6 flex items-center gap-3 border-b-2 border-amber-500 bg-amber-100 px-5 py-2 text-amber-950 sm:-mt-8 xl:mx-0 xl:rounded-b-xl xl:border-x-2 dark:bg-amber-950 dark:text-amber-50"
     role="region"
     aria-label="Página de outra pessoa"
     data-testid="assist-banner"
