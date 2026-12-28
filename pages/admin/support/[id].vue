@@ -5,13 +5,15 @@ const route = useRoute()
 const id = computed(() => String(route.params.id))
 const admin = useAdminApi()
 const toast = useToast()
+const { back } = useAdminReturn('/admin/support')
+const { refresh: refreshPending } = useAdminPending()
 
 const request = ref<Awaited<ReturnType<typeof admin.getSupportRequest>> | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
 
 useHead(() => ({
-  title: `${request.value ? supportTypeLabel[request.value.type] : 'Solicitação'} · Suporte · Admin · LinkLand`,
+  title: `${request.value ? supportTypeLabel[request.value.type] : 'Mensagem'} · Suporte · Admin · LinkLand`,
   meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 }))
 
@@ -45,6 +47,7 @@ async function submitReply(): Promise<void> {
   try {
     request.value = await admin.replySupportRequest(id.value, { message: replyMessage.value.trim() })
     replyOpen.value = false
+    refreshPending()
     toast.add({ title: 'Resposta enviada com sucesso', color: 'success' })
   } catch (e) {
     toast.add({
@@ -62,7 +65,7 @@ async function submitReply(): Promise<void> {
   <div>
     <!-- Breadcrumb -->
     <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-      <NuxtLink to="/admin/support" class="hover:text-primary-600 dark:hover:text-primary-400">Suporte</NuxtLink>
+      <NuxtLink :to="back" class="hover:text-primary-600 dark:hover:text-primary-400">Suporte</NuxtLink>
       <UIcon name="i-lucide-chevron-right" class="size-3.5" />
       <span class="text-gray-900 dark:text-gray-100">
         {{ request ? supportTypeLabel[request.type] : '…' }}
@@ -81,12 +84,12 @@ async function submitReply(): Promise<void> {
         color="error"
         variant="soft"
         icon="i-lucide-triangle-alert"
-        title="Não foi possível carregar a solicitação"
-        :description="error || 'Solicitação não encontrada.'"
+        title="Não foi possível carregar a mensagem"
+        :description="error || 'Mensagem não encontrada.'"
       >
         <template #actions>
           <UButton size="sm" @click="load">Tentar novamente</UButton>
-          <UButton to="/admin/support" size="sm" variant="ghost" color="neutral">Voltar</UButton>
+          <UButton :to="back" size="sm" variant="ghost" color="neutral">Voltar</UButton>
         </template>
       </UAlert>
     </div>
@@ -116,32 +119,35 @@ async function submitReply(): Promise<void> {
           </div>
         </div>
 
-        <UButton icon="i-lucide-reply" @click="openReply">
-          {{ request.status === 'answered' ? 'Responder novamente' : 'Responder' }}
-        </UButton>
+        <div class="flex flex-wrap gap-2">
+          <UButton :to="`/admin/users/${request.user.id}`" icon="i-lucide-user" variant="subtle" color="neutral">Ver a pessoa</UButton>
+          <UButton icon="i-lucide-reply" @click="openReply">
+            {{ request.status === 'answered' ? 'Responder novamente' : 'Responder' }}
+          </UButton>
+        </div>
       </div>
 
       <!-- Grid de cards -->
-      <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <div class="mt-4 grid gap-4 xl:grid-cols-2">
         <!-- Solicitação -->
         <UCard>
           <template #header>
             <div class="flex items-center gap-2">
               <UIcon name="i-lucide-message-circle-question" class="size-4 text-gray-600" />
-              <h3 class="font-display font-semibold">Solicitação</h3>
+              <h2 class="font-display font-semibold">Mensagem recebida</h2>
             </div>
           </template>
           <div class="space-y-4 text-sm">
             <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-600">E-mail para resposta</p>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-600 dark:text-gray-400">E-mail para resposta</p>
               <p class="mt-0.5">{{ request.email }}</p>
             </div>
             <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-600">Enviada em</p>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-600 dark:text-gray-400">Enviada em</p>
               <p class="mt-0.5">{{ formatDate(request.created_at, 'long') }}</p>
             </div>
             <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-600">Mensagem</p>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-600 dark:text-gray-400">Mensagem</p>
               <p class="mt-1 whitespace-pre-line rounded-lg bg-gray-50 p-3 text-gray-700 dark:bg-gray-800/60 dark:text-gray-300">
                 {{ request.message }}
               </p>
@@ -154,34 +160,34 @@ async function submitReply(): Promise<void> {
           <template #header>
             <div class="flex items-center gap-2">
               <UIcon name="i-lucide-reply" class="size-4 text-gray-600" />
-              <h3 class="font-display font-semibold">Resposta</h3>
+              <h2 class="font-display font-semibold">Sua resposta</h2>
             </div>
           </template>
           <div v-if="request.reply_message" class="space-y-4 text-sm">
             <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-600">Respondida em</p>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-600 dark:text-gray-400">Respondida em</p>
               <p class="mt-0.5">{{ formatDate(request.replied_at ?? undefined, 'long') }}</p>
             </div>
             <div v-if="request.replied_by">
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-600">Respondido por</p>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-600 dark:text-gray-400">Respondido por</p>
               <p class="mt-0.5">{{ request.replied_by.name }}</p>
             </div>
             <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-gray-600">Mensagem enviada</p>
+              <p class="text-xs font-medium uppercase tracking-wide text-gray-600 dark:text-gray-400">Mensagem enviada</p>
               <p class="mt-1 whitespace-pre-line rounded-lg bg-gray-50 p-3 text-gray-700 dark:bg-gray-800/60 dark:text-gray-300">
                 {{ request.reply_message }}
               </p>
             </div>
           </div>
           <p v-else class="py-2 text-center text-sm text-gray-600 dark:text-gray-400">
-            Esta solicitação ainda não foi respondida.
+            Ainda sem resposta.
           </p>
         </UCard>
       </div>
     </template>
 
     <!-- Modal: responder -->
-    <UModal v-model:open="replyOpen" title="Responder solicitação">
+    <UModal v-model:open="replyOpen" title="Responder mensagem">
       <template #body>
         <div class="space-y-3">
           <p class="text-sm text-gray-600 dark:text-gray-300">
@@ -194,7 +200,7 @@ async function submitReply(): Promise<void> {
             placeholder="Escreva sua resposta…"
             class="w-full"
           />
-          <p class="text-right text-xs text-gray-600">{{ replyMessage.length }}/{{ REPLY_MAX }}</p>
+          <p class="text-right text-xs text-gray-600 dark:text-gray-400">{{ replyMessage.length }}/{{ REPLY_MAX }}</p>
         </div>
       </template>
       <template #footer>

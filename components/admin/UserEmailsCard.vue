@@ -97,7 +97,7 @@ const visible = computed(() => (showAll.value ? items.value : items.value.slice(
     <template #header>
       <div class="flex items-center gap-2">
         <UIcon name="i-lucide-mail" class="size-4 text-gray-600 dark:text-gray-400" />
-        <h3 class="font-display font-semibold">E-mails</h3>
+        <h2 class="font-display font-semibold">E-mails</h2>
       </div>
     </template>
 

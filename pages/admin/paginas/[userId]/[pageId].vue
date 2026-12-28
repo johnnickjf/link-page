@@ -68,7 +68,7 @@ const EDITOR_TABS = [
 ] as const
 const editorTab = ref<(typeof EDITOR_TABS)[number]['value']>('content')
 const mobileTab = ref<'edit' | 'preview'>('edit')
-const roomForMini = useMediaQuery('(max-width: 1023px) and (min-height: 700px)')
+const roomForMini = useMediaQuery('(max-width: 1159px) and (min-height: 700px)')
 const miniPreview = computed(() => roomForMini.value && editorTab.value === 'look' && mobileTab.value === 'edit')
 
 const progress: PageProgress = { level: 1, xp: 0, level_xp: 0, next_level_xp: 50 }
@@ -257,7 +257,7 @@ useEventListener('beforeunload', (e: BeforeUnloadEvent) => {
   <div>
     <div v-if="loading" class="space-y-4">
       <USkeleton class="h-14 w-full" />
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-6 min-[1160px]:grid-cols-2">
         <USkeleton class="h-96 w-full rounded-xl" />
         <USkeleton class="mx-auto h-[500px] w-full max-w-[380px] rounded-[2rem]" />
       </div>
@@ -321,13 +321,13 @@ useEventListener('beforeunload', (e: BeforeUnloadEvent) => {
         </div>
       </div>
 
-      <div class="mt-4 flex gap-2 lg:hidden">
+      <div class="mt-4 flex gap-2 min-[1160px]:hidden">
         <UButton class="flex-1 justify-center" :variant="mobileTab === 'edit' ? 'solid' : 'subtle'" color="neutral" @click="mobileTab = 'edit'">Editar</UButton>
         <UButton class="flex-1 justify-center" :variant="mobileTab === 'preview' ? 'solid' : 'subtle'" color="neutral" @click="mobileTab = 'preview'">Visualizar</UButton>
       </div>
 
-      <div class="mt-4 grid gap-6 lg:grid-cols-2">
-        <div class="min-w-0 space-y-6 pb-24" :class="mobileTab !== 'edit' ? 'hidden lg:block' : ''">
+      <div class="mt-4 grid gap-6 min-[1160px]:grid-cols-2">
+        <div class="min-w-0 space-y-6 pb-24" :class="mobileTab !== 'edit' ? 'hidden min-[1160px]:block' : ''">
           <div class="flex gap-1 rounded-xl bg-gray-200/70 p-1 dark:bg-white/5" role="tablist" aria-label="Partes do editor">
             <button
               v-for="tab in EDITOR_TABS"
@@ -383,7 +383,7 @@ useEventListener('beforeunload', (e: BeforeUnloadEvent) => {
             </UCard>
           </div>
 
-          <div v-show="editorTab === 'look'" class="space-y-6" style="--editor-top: 7.5rem">
+          <div v-show="editorTab === 'look'" class="space-y-6 [--editor-top:7.5rem] lg:[--editor-top:4.25rem]">
             <MiniPreview v-if="miniPreview" :page="preview" :can-undo="lookDraft.history.value.length > 0" @full="mobileTab = 'preview'" @undo="lookDraft.undo()" />
             <AreaModels v-model="look" v-model:profession="modelArea" v-model:open="modelsOpen" :has-services="hasServices" @services="startServices" />
             <LookFilterBar v-model="lookFilter" />
@@ -400,8 +400,8 @@ useEventListener('beforeunload', (e: BeforeUnloadEvent) => {
           </div>
         </div>
 
-        <div class="min-w-0" :class="mobileTab !== 'preview' ? 'hidden lg:block' : 'pb-24'">
-          <div class="lg:sticky lg:top-28">
+        <div class="min-w-0" :class="mobileTab !== 'preview' ? 'hidden min-[1160px]:block' : 'pb-24'">
+          <div class="min-[1160px]:sticky min-[1160px]:top-16">
             <p class="mb-2 text-center text-xs font-medium text-gray-600 dark:text-gray-400">Pré-visualização do rascunho</p>
             <div class="mx-auto h-[500px] w-full max-w-[380px] overflow-y-auto rounded-[2.25rem] border-[6px] border-gray-900 bg-white shadow-2xl shadow-gray-900/20 ring-1 ring-gray-900/10 sm:h-[600px] dark:border-gray-700 dark:ring-white/10">
               <TemplateRenderer v-bind="preview" preview />
@@ -412,7 +412,7 @@ useEventListener('beforeunload', (e: BeforeUnloadEvent) => {
 
       <!-- Sempre visível: diz se há algo por salvar e nunca grava direto. -->
       <div
-        class="fixed inset-x-3 bottom-4 z-40 flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-xl sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 dark:border-gray-700 dark:bg-gray-900"
+        class="fixed inset-x-3 bottom-4 z-40 flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-xl sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 lg:left-[calc(50%+7.5rem)] dark:border-gray-700 dark:bg-gray-900"
         data-testid="assist-bar"
       >
         <span class="min-w-0 flex-1 text-sm text-gray-700 sm:whitespace-nowrap dark:text-gray-200" role="status">

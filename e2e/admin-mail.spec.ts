@@ -30,7 +30,10 @@ async function openMarcos(page: Page): Promise<string> {
   await expect(page.getByTestId('visits-row')).toHaveCount(1)
   await page.getByRole('link', { name: /Marcos Visitas/ }).click()
   await expect(page).toHaveURL(/\/admin\/users\/[0-9a-f-]+$/)
-  return page.url().split('/').pop()!
+  const id = page.url().split('/').pop()!
+  await page.getByRole('link', { name: 'E-mails', exact: true }).click()
+  await expect(page).toHaveURL(/\?aba=emails$/)
+  return id
 }
 
 test('visitas: busca, filtro e envio do marco com aviso', async ({ page, consoleErrors }) => {

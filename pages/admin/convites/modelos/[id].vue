@@ -125,7 +125,7 @@ async function confirmDelete(): Promise<void> {
       </div>
     </div>
 
-    <div v-if="loading" class="mt-4 grid gap-6 lg:grid-cols-2">
+    <div v-if="loading" class="mt-4 grid gap-6 min-[1160px]:grid-cols-2">
       <USkeleton class="h-[520px] w-full rounded-xl" />
       <USkeleton class="h-[520px] w-full rounded-xl" />
     </div>
@@ -140,7 +140,7 @@ async function confirmDelete(): Promise<void> {
       :description="error"
     />
 
-    <div v-else class="mt-4 grid items-start gap-6 lg:grid-cols-2">
+    <div v-else class="mt-4 grid items-start gap-6 min-[1160px]:grid-cols-2">
       <div class="space-y-5">
         <UCard>
           <template #header>
@@ -192,7 +192,7 @@ async function confirmDelete(): Promise<void> {
         </div>
       </div>
 
-      <div class="lg:sticky lg:top-20">
+      <div class="min-[1160px]:sticky min-[1160px]:top-8">
         <InvitePreview :content="content" />
         <p class="mt-2 text-xs text-gray-600 dark:text-gray-400">
           Na pré-visualização, {nome} aparece como "Fulano".

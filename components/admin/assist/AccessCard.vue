@@ -78,7 +78,7 @@ const VIA = { email: 'por e-mail', link: 'por link', password: 'com senha provis
 const summary = computed(() => {
   const a = access.value
   if (!a) return ''
-  if (a.status === 'entered') return `A pessoa criou a senha dela em ${formatDateTime(a.completed_at)}.`
+  if (a.status === 'entered') return `A pessoa entrou e criou a senha dela em ${formatDateTime(a.completed_at)}.`
   if (a.status === 'sent') {
     return `Entregue ${a.sent_via ? VIA[a.sent_via] : ''} em ${formatDateTime(a.sent_at)}${a.sent_by ? `, por ${a.sent_by}` : ''}.`
   }
@@ -92,7 +92,7 @@ const firstName = computed(() => props.user.name.split(' ')[0])
     <template #header>
       <div class="flex flex-wrap items-center gap-2">
         <UIcon name="i-lucide-key-round" class="size-4 text-gray-600 dark:text-gray-400" />
-        <h3 class="font-display font-semibold">Acesso da pessoa</h3>
+        <h2 class="font-display font-semibold">Entregar o acesso</h2>
         <UBadge v-if="access" class="ml-auto" :color="accessStatusColor[access.status]" variant="subtle" data-testid="access-status">{{ accessStatusLabel[access.status] }}</UBadge>
       </div>
     </template>

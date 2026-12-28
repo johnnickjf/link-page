@@ -1,4 +1,4 @@
-import { test, expect, login } from './fixtures'
+import { adminSection, test, expect, login } from './fixtures'
 
 /**
  * Convites do admin (/admin/convites). O backend E2E não tem provedor de
@@ -103,9 +103,9 @@ test('modelos: os 9 prontos, editar e criar', async ({ page, consoleErrors }) =>
 test('enviados: lista vazia e menu do admin', async ({ page, consoleErrors }) => {
   await login(page, 'admin@example.com')
   await expect(page).toHaveURL(/\/admin$/)
-  await page.getByRole('link', { name: 'Convites' }).click()
+  await adminSection(page, 'Convites a parceiros')
   await expect(page).toHaveURL(/\/admin\/convites$/)
-  await page.getByRole('link', { name: 'Enviados' }).click()
+  await page.getByRole('link', { name: 'Enviados', exact: true }).click()
   await expect(page.getByText('Nenhum convite enviado ainda.')).toBeVisible()
   expect(consoleErrors).toEqual([])
 })

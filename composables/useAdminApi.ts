@@ -6,6 +6,7 @@ import type {
   AdminOffer,
   AdminPage,
   AdminPageVisits,
+  AdminPending,
   AdminReport,
   AdminReportInfo,
   AdminSupportDetail,
@@ -44,6 +45,10 @@ export function useAdminApi() {
 
   function getDashboard() {
     return request<AdminDashboard>('/system/dashboard')
+  }
+
+  function getPending() {
+    return request<AdminPending>('/system/pending')
   }
 
   function listUsers(params: AdminUserListParams = {}) {
@@ -103,7 +108,7 @@ export function useAdminApi() {
   }
 
   // ---- Moderação ----
-  function listReports(params: { status?: ReportStatus; page?: number; page_size?: number } = {}) {
+  function listReports(params: { status?: ReportStatus; q?: string; page?: number; page_size?: number } = {}) {
     return request<Paginated<AdminReport>>('/system/reports', { query: params })
   }
 
@@ -255,6 +260,7 @@ export function useAdminApi() {
     sendInvite,
     listSentInvites,
     getDashboard,
+    getPending,
     listUsers,
     getUser,
     updatePlan,

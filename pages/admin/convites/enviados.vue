@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { InviteSent, Paginated } from '~/types/api'
+import type { InviteSent } from '~/types/api'
 
 definePageMeta({ layout: 'admin', middleware: 'superadmin' })
 useHead({
@@ -8,33 +8,10 @@ useHead({
 })
 
 const { listSentInvites } = useAdminApi()
-const PAGE_SIZE = 20
-
-const page = ref(1)
-const q = ref('')
-const data = ref<Paginated<InviteSent> | null>(null)
-const loading = ref(true)
-const error = ref<string | null>(null)
-
-async function load(): Promise<void> {
-  loading.value = true
-  error.value = null
-  try {
-    data.value = await listSentInvites({ page: page.value, page_size: PAGE_SIZE, q: q.value || undefined })
-  } catch (e) {
-    error.value = getApiErrorMessage(e)
-  } finally {
-    loading.value = false
-  }
-}
-watchDebounced(q, () => { page.value = 1; load() }, { debounce: 350 })
-onMounted(load)
-
-const totalPages = computed(() => (data.value ? Math.max(1, Math.ceil(data.value.total / PAGE_SIZE)) : 1))
-function goTo(p: number): void {
-  page.value = p
-  load()
-}
+const { search, filtered, clear, page, data, loading, error, load, totalPages, goTo } = useAdminList(
+  (params) => listSentInvites(params),
+  {},
+)
 
 const opened = ref<InviteSent | null>(null)
 const detailOpen = computed({
@@ -49,44 +26,32 @@ const detailOpen = computed({
 
     <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <UInput
-        v-model="q"
+        v-model="search"
+        type="search"
         icon="i-lucide-search"
         placeholder="Buscar por nome, e-mail ou cupom…"
-        class="w-full sm:max-w-xs"
+        aria-label="Buscar convite"
+        class="w-full sm:max-w-sm"
       />
       <p class="text-xs text-gray-600 dark:text-gray-400">
         Cadastros = contas criadas com o cupom. Assinantes = quantas delas pagam hoje.
       </p>
     </div>
 
-    <div v-if="loading" class="mt-5 space-y-2">
-      <USkeleton v-for="i in 6" :key="i" class="h-16 w-full rounded-lg" />
-    </div>
-
-    <UAlert
-      v-else-if="error"
-      class="mt-5"
-      color="error"
-      variant="soft"
-      icon="i-lucide-triangle-alert"
-      title="Erro ao carregar os envios"
-      :description="error"
+    <AdminListState
+      :loading="loading"
+      :error="error"
+      :empty="!data?.items.length"
+      :empty-text="filtered ? 'Nenhum convite encontrado para essa busca.' : 'Nenhum convite enviado ainda.'"
+      :filtered="filtered"
+      :page="page"
+      :total-pages="totalPages"
+      @retry="load"
+      @clear="clear"
+      @go="goTo"
     >
-      <template #actions>
-        <UButton size="sm" @click="load">Tentar novamente</UButton>
-      </template>
-    </UAlert>
-
-    <div
-      v-else-if="!data || data.items.length === 0"
-      class="mt-5 rounded-xl border border-dashed border-gray-300 p-10 text-center text-sm text-gray-600 dark:border-gray-700 dark:text-gray-400"
-    >
-      {{ q ? 'Nenhum convite encontrado para essa busca.' : 'Nenhum convite enviado ainda.' }}
-    </div>
-
-    <template v-else>
-      <div class="mt-5 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <div class="hidden grid-cols-[2fr_1.5fr_1fr_1.2fr_auto] items-center gap-4 border-b border-gray-100 bg-gray-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-600 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-400 lg:grid">
+      <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+        <div class="hidden grid-cols-[2fr_1.5fr_1fr_1.2fr_auto] items-center gap-4 border-b border-gray-100 bg-gray-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-gray-600 dark:border-gray-800 dark:bg-gray-900/80 dark:text-gray-400 xl:grid">
           <span>Pessoa</span>
           <span>Modelo</span>
           <span>Cupom</span>
@@ -96,10 +61,10 @@ const detailOpen = computed({
 
         <div class="divide-y divide-gray-100 dark:divide-gray-800">
           <button
-            v-for="item in data.items"
+            v-for="item in data?.items"
             :key="item.id"
             type="button"
-            class="flex w-full flex-col gap-2 px-4 py-3 text-left transition hover:bg-gray-50 dark:hover:bg-gray-800/60 lg:grid lg:grid-cols-[2fr_1.5fr_1fr_1.2fr_auto] lg:items-center lg:gap-4"
+            class="flex w-full flex-col gap-2 px-4 py-3 text-left transition hover:bg-gray-50 dark:hover:bg-gray-800/60 xl:grid xl:grid-cols-[2fr_1.5fr_1fr_1.2fr_auto] xl:items-center xl:gap-4"
             data-testid="invite-sent-row"
             @click="opened = item"
           >
@@ -127,17 +92,7 @@ const detailOpen = computed({
           </button>
         </div>
       </div>
-
-      <div v-if="totalPages > 1" class="mt-5 flex items-center justify-center gap-4">
-        <UButton icon="i-lucide-chevron-left" variant="subtle" color="neutral" :disabled="page <= 1" @click="goTo(page - 1)">
-          Anterior
-        </UButton>
-        <span class="text-sm text-gray-600 dark:text-gray-400">Página {{ page }} de {{ totalPages }}</span>
-        <UButton trailing-icon="i-lucide-chevron-right" variant="subtle" color="neutral" :disabled="page >= totalPages" @click="goTo(page + 1)">
-          Próxima
-        </UButton>
-      </div>
-    </template>
+    </AdminListState>
 
     <UModal v-model:open="detailOpen" :title="opened?.subject || 'Convite'" :ui="{ content: 'sm:max-w-2xl' }">
       <template #body>

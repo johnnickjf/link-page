@@ -111,7 +111,7 @@ test('cadastro por convite aparece no admin, sem apagar o código de influenciad
   const headers = await adminHeaders(request, `10.247.1.${info.project.name.length}`)
   const found = await (await request.get(`${API}/system/users?q=${email}`, { headers })).json()
   expect(found.items[0].referral_code).toBe('INFLU')
-  await page.goto(`/admin/users/${found.items[0].id}`)
+  await page.goto(`/admin/users/${found.items[0].id}?aba=conta`)
   await expect(page.getByTestId('user-origin')).toContainText('Veio pelo convite de /free-page')
   await expect(page.getByTestId('user-origin')).toContainText('Aceitou os Termos de')
 })
@@ -171,7 +171,7 @@ test('conta suspensa: páginas fora do ar e login recusado com o motivo', async 
 
   await login(page, 'admin@example.com')
   await expect(page).toHaveURL(/\/admin$/)
-  await page.goto(`/admin/users/${id}`)
+  await page.goto(`/admin/users/${id}?aba=conta`)
   await page.getByRole('button', { name: 'Suspender', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('button', { name: 'Suspender' })).toBeDisabled()

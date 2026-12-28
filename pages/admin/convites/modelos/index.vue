@@ -42,7 +42,7 @@ const groups = computed(() =>
       </template>
     </InviteTabs>
 
-    <div v-if="loading" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div v-if="loading" class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <USkeleton v-for="i in 6" :key="i" class="h-40 w-full rounded-xl" />
     </div>
 
@@ -70,7 +70,7 @@ const groups = computed(() =>
     <div v-else class="mt-6 space-y-8">
       <section v-for="g in groups" :key="g.area" :aria-labelledby="`area-${g.area}`">
         <h2 :id="`area-${g.area}`" class="font-display text-lg font-semibold">{{ g.label }}</h2>
-        <div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <article
             v-for="t in g.items"
             :key="t.id"

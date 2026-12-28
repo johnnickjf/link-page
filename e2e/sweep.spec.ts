@@ -118,7 +118,9 @@ test('varredura admin: detalhe de usuário', async ({ page, consoleErrors, reque
   })).json()
   await login(page, 'admin@example.com')
   await expect(page).toHaveURL(/\/admin$/)
-  await audit(page, consoleErrors, `/admin/users/${users.items[0].id}`)
+  for (const tab of ['', '?aba=plano', '?aba=acesso', '?aba=emails', '?aba=conta']) {
+    await audit(page, consoleErrors, `/admin/users/${users.items[0].id}${tab}`)
+  }
 })
 
 for (const email of ['free@example.com', 'gamer@example.com']) {
@@ -252,7 +254,15 @@ for (const width of [320, 360]) {
     await page.context().clearCookies()
     await login(page, 'admin@example.com')
     await expect(page).toHaveURL(/\/admin$/)
-    for (const path of ADMIN_ROUTES) {
+    const { access_token } = await (await request.post(`${API}/auth/token`, {
+      form: { username: 'admin@example.com', password: PASSWORD },
+      headers: { 'X-Forwarded-For': `10.249.4.${width % 250}` },
+    })).json()
+    const { items } = await (await request.get(`${API}/system/users?q=marcos@example.com`, {
+      headers: { Authorization: `Bearer ${access_token}` },
+    })).json()
+    const person = ['', '?aba=plano', '?aba=acesso', '?aba=emails', '?aba=conta'].map((tab) => `/admin/users/${items[0].id}${tab}`)
+    for (const path of [...ADMIN_ROUTES, ...person]) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
       expect(await overflowing(page), `fora da tela em ${path} (${width}px)`).toEqual([])

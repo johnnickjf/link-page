@@ -19,15 +19,22 @@ const filters: { value: Filter; label: string }[] = [
   { value: '500', label: '500 ou mais' },
   { value: '1000', label: '1.000 ou mais' },
 ]
-const filter = ref<Filter>('all')
-const plan = ref<Plan | 'all'>('all')
-const plans = [{ value: 'all', label: 'Todos os planos' }, ...Object.entries(planLabel).map(([value, label]) => ({ value, label }))]
+const plans: { value: Plan | 'all'; label: string }[] = [
+  { value: 'all', label: 'Todos os planos' },
+  ...(Object.keys(planLabel) as Plan[]).map((value) => ({ value, label: planLabel[value] })),
+]
 
-const { search, page, data, loading, error, load, totalPages, goTo } = useAdminList(admin.listVisits, () => ({
-  plan: plan.value === 'all' ? undefined : plan.value,
-  undecided: filter.value === 'undecided' || undefined,
-  milestone: ['100', '500', '1000'].includes(filter.value) ? filter.value : undefined,
-}))
+const { search, filter, filtered, clear, page, data, loading, error, load, totalPages, goTo } = useAdminList(
+  admin.listVisits,
+  { plan: plans.map((p) => p.value), marco: filters.map((f) => f.value) },
+  (f) => ({
+    plan: f.plan === 'all' ? undefined : f.plan,
+    undecided: f.marco === 'undecided' || undefined,
+    milestone: ['100', '500', '1000'].includes(f.marco) ? f.marco : undefined,
+  }),
+)
+const plan = filter('plan')
+const reached = filter('marco')
 
 const n = (v: number) => v.toLocaleString('pt-BR')
 
@@ -57,10 +64,7 @@ async function send(): Promise<void> {
 
 <template>
   <div>
-    <h1 class="font-display text-2xl font-bold tracking-tight">Visitas</h1>
-    <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
-      Quanto cada página recebeu desde o começo e os marcos que ela alcançou.
-    </p>
+    <AdminHeader title="Visitas" description="Quantas visitas cada página recebeu. Ao passar de 100, 500 e 1.000, a pessoa pode receber um e-mail de parabéns." />
 
     <UAlert
       v-if="data && !data.auto_enabled"
@@ -69,38 +73,28 @@ async function send(): Promise<void> {
       variant="subtle"
       icon="i-lucide-pause"
       title="Os e-mails automáticos estão desligados"
-      description="Os marcos alcançados agora ficam em “Você decide”. Para ligar, use AUTO_EMAILS_ENABLED=true na Railway."
+      description="Quando uma página passa de 100, 500 ou 1.000 visitas, ela fica em “Você decide”, e o e-mail só sai se você enviar. Para ligar o envio automático, é uma configuração do servidor, na Railway."
     />
 
     <div class="mt-5 flex flex-col gap-3 sm:flex-row">
-      <UInput v-model="search" type="search" icon="i-lucide-search" placeholder="Nome, e-mail ou endereço da página" aria-label="Buscar página" class="w-full sm:max-w-sm" />
+      <UInput v-model="search" type="search" icon="i-lucide-search" placeholder="Buscar por nome, e-mail ou endereço…" aria-label="Buscar página" class="w-full sm:max-w-sm" />
       <ClientOnly>
         <USelect v-model="plan" :items="plans" aria-label="Plano" class="w-full sm:w-48" />
         <template #fallback><USkeleton class="h-8 w-full sm:w-48" /></template>
       </ClientOnly>
     </div>
-    <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por marco">
-      <UButton
-        v-for="f in filters"
-        :key="f.value"
-        size="sm"
-        :variant="filter === f.value ? 'solid' : 'subtle'"
-        :color="filter === f.value ? 'primary' : 'neutral'"
-        :aria-pressed="filter === f.value"
-        @click="filter = f.value"
-      >
-        {{ f.label }}
-      </UButton>
-    </div>
+    <AdminChips v-model="reached" class="mt-3" :options="filters" label="Filtrar por visitas" />
 
     <AdminListState
       :loading="loading"
       :error="error"
       :empty="!data?.items.length"
-      :empty-text="filter === 'undecided' ? 'Nenhum marco esperando a sua decisão.' : 'Nenhuma página encontrada.'"
+      :empty-text="reached === 'undecided' ? 'Nenhum e-mail esperando a sua decisão.' : 'Nenhuma página encontrada.'"
+      :filtered="filtered"
       :page="page"
       :total-pages="totalPages"
       @retry="load"
+      @clear="clear"
       @go="goTo"
     >
       <ul class="space-y-3">
@@ -118,7 +112,7 @@ async function send(): Promise<void> {
                 <UBadge v-if="row.blocked" color="warning" variant="subtle">Fora do ar</UBadge>
                 <UBadge v-else-if="!row.is_published" color="neutral" variant="subtle">Despublicada</UBadge>
               </div>
-              <NuxtLink :to="`/admin/users/${row.user_id}`" class="mt-1 inline-block break-all text-primary-700 hover:underline dark:text-primary-300">
+              <NuxtLink :to="`/admin/users/${row.user_id}`" class="mt-1 inline-block break-words text-primary-700 hover:underline dark:text-primary-300">
                 {{ row.user_name }} · {{ row.user_email }}
               </NuxtLink>
             </div>

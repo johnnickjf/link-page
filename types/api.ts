@@ -660,6 +660,15 @@ export interface AdminUserListParams {
   plan?: Plan
   q?: string
   has_referral?: boolean
+  access?: NonNullable<AdminUser['access_status']>
+}
+
+/** GET /system/pending — o que espera o admin. `setup` (a gente monta) já está em `support`. */
+export interface AdminPending {
+  reports: number
+  support: number
+  setup: number
+  access: number
 }
 
 // ---- E-mails, visitas e ofertas ----
@@ -805,6 +814,8 @@ export interface AdminSupportListItem {
   status: SupportStatus
   created_at: string
   user: SupportUserInfo
+  /** Pedido de "a gente monta a página para você". */
+  is_setup?: boolean
 }
 
 export interface AdminSupportListParams {
@@ -813,6 +824,7 @@ export interface AdminSupportListParams {
   status?: SupportStatus
   type?: SupportType
   q?: string
+  setup?: boolean
 }
 
 /** Detalhe completo — usado na tela de visualização/resposta do admin. */

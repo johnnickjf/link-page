@@ -25,7 +25,7 @@ export const supportTypeLabel: Record<SupportType, string> = {
 }
 
 export const supportStatusLabel: Record<SupportStatus, string> = {
-  open: 'Aberta',
+  open: 'Esperando resposta',
   answered: 'Respondida',
   closed: 'Fechada',
 }
@@ -55,10 +55,10 @@ export function formatDateTime(iso?: string | null): string {
 
 // ---- E-mails (/admin/emails e detalhe da pessoa) ----
 export const emailKindLabel: Record<string, string> = {
-  milestone: 'Marco de visitas',
+  milestone: 'Parabéns pelas visitas',
   monthly_report: 'Resumo mensal',
   premium_invite: 'Convite Premium',
-  invite: 'Convite do admin',
+  invite: 'Convite a parceiro',
   welcome: 'Boas-vindas',
   account_access: 'Acesso à conta',
   email_verification: 'Confirmação de e-mail',

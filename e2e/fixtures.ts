@@ -87,3 +87,12 @@ export async function settle(page: Page): Promise<void> {
     await document.fonts.ready
   })
 }
+
+/** Abre uma seção do painel pelo menu: na lateral ou, em tela pequena, na gaveta. */
+export async function adminSection(page: Page, name: string): Promise<void> {
+  // O menu só responde depois que a tela termina de carregar.
+  await settle(page)
+  const open = page.getByRole('button', { name: /^Abrir o menu/ })
+  if (await open.isVisible()) await open.click()
+  await page.getByRole('navigation', { name: 'Seções do painel' }).getByRole('link', { name: new RegExp(`^${name}`) }).click()
+}

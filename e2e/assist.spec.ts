@@ -93,6 +93,12 @@ async function blockAction(page: Page, label: string, action: 'Editar' | 'Duplic
     await page.getByRole('menuitem', { name: action }).click()
   }
 }
+/** Assunto da tela da pessoa. */
+async function tab(page: Page, name: string): Promise<void> {
+  await page.getByRole('navigation', { name: /^O que ver de/ }).getByRole('link', { name: new RegExp(`^${name}`) }).click()
+  await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
+  await page.waitForTimeout(250) // a cor do assunto aberto termina de trocar
+}
 async function fresh(browser: Browser): Promise<Page> {
   const context = await browser.newContext({
     extraHTTPHeaders: { 'X-Forwarded-For': `10.241.${process.pid % 250}.${(count += 1) % 250}` },
@@ -136,15 +142,20 @@ test('cadastra uma pessoa, sem enviar nada, e não duplica o e-mail', async ({ p
   await expect(modal).toContainText('Beatriz Lima')
   await modal.getByRole('link', { name: 'Abrir a tela da pessoa' }).click()
   await expect(page.getByRole('heading', { name: 'Beatriz Lima' })).toBeVisible()
-  await expect(page.getByTestId('access-status')).toHaveText('Acesso não enviado')
+  await tab(page, 'Conta')
   await expect(page.getByText('Ainda não aceitou os Termos')).toBeVisible()
+  await tab(page, 'Acesso')
+  await expect(page.getByTestId('access-status')).toHaveText('Acesso não enviado')
   // A senha e o e-mail dela não se resolvem pelas ações antigas.
   await expect(page.getByRole('heading', { name: 'Redefinir senha' })).toHaveCount(0)
-  await expect(page.getByTestId('report-state')).toHaveText('Ainda não recebe')
-  await expect(page.getByRole('button', { name: 'Enviar agora' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Verificar e-mail|Forçar|Convidar Premium/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Confirmar o e-mail/ })).toHaveCount(0)
   await settle(page)
   await noViolations(page)
+  await tab(page, 'E-mails')
+  await expect(page.getByTestId('report-state')).toHaveText('Ainda não recebe')
+  await expect(page.getByRole('button', { name: /Enviar agora|Enviar convite/ })).toHaveCount(0)
+  await noViolations(page)
+  await tab(page, 'Páginas')
 
   // Primeira página, no plano dela, direto no editor.
   await page.getByRole('button', { name: 'Criar página' }).click()
@@ -455,7 +466,7 @@ test('senha provisória: só depois de liberada, e com troca obrigatória', asyn
 
   await login(page, 'admin@example.com')
   await expect(page).toHaveURL(/\/admin$/)
-  await page.goto(`/admin/users/${p.id}`)
+  await page.goto(`/admin/users/${p.id}?aba=acesso`)
   await page.getByRole('button', { name: 'Liberar a senha provisória' }).click()
   await expect(page.getByTestId('access-status')).toHaveText('Acesso enviado')
 
@@ -481,6 +492,7 @@ test('senha provisória: só depois de liberada, e com troca obrigatória', asyn
   await visitor.context().close()
   await page.reload()
   await expect(page.getByTestId('access-status')).toHaveText('Já entrou')
+  await tab(page, 'Conta')
   await expect(page.getByText(/Aceitou os Termos de/)).toBeVisible()
 })
 
@@ -488,7 +500,7 @@ test('link de acesso funciona uma vez e pode ser cancelado', async ({ page, requ
   const p = await person(request)
   await login(page, 'admin@example.com')
   await expect(page).toHaveURL(/\/admin$/)
-  await page.goto(`/admin/users/${p.id}`)
+  await page.goto(`/admin/users/${p.id}?aba=acesso`)
   const newLink = async () => {
     await page.getByRole('button', { name: /Gerar (outro )?link/ }).click()
     await expect(page.getByTestId('access-link')).toBeVisible()
@@ -519,7 +531,7 @@ test('enviar por e-mail mostra o endereço inteiro antes', async ({ page, reques
   const p = await person(request)
   await login(page, 'admin@example.com')
   await expect(page).toHaveURL(/\/admin$/)
-  await page.goto(`/admin/users/${p.id}`)
+  await page.goto(`/admin/users/${p.id}?aba=acesso`)
   await page.getByRole('button', { name: 'Enviar por e-mail' }).click()
   await expect(page.getByTestId('access-email')).toHaveText(p.email)
   // Sem provedor de e-mail aqui: diz que não foi, e o estado não muda.

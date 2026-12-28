@@ -194,7 +194,7 @@ async function confirmSend(): Promise<void> {
       </template>
     </UAlert>
 
-    <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
+    <div class="mt-6 grid items-start gap-6 min-[1160px]:grid-cols-2">
       <!-- Formulário -->
       <div class="space-y-5">
         <UCard>
@@ -308,7 +308,7 @@ async function confirmSend(): Promise<void> {
       </div>
 
       <!-- Pré-visualização -->
-      <div class="lg:sticky lg:top-20">
+      <div class="min-[1160px]:sticky min-[1160px]:top-8">
         <InvitePreview :content="content" :to-name="toName" />
       </div>
     </div>

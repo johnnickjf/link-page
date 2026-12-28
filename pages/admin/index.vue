@@ -3,7 +3,7 @@ import type { AdminDashboard, AdminUser, Paginated, Plan } from '~/types/api'
 
 definePageMeta({ layout: 'admin', middleware: 'superadmin' })
 useHead({
-  title: 'Dashboard · Admin · LinkLand',
+  title: 'Início · Admin · LinkLand',
   meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 })
 
@@ -12,6 +12,7 @@ const dashboard = ref<AdminDashboard | null>(null)
 const recentUsers = ref<AdminUser[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
+const { pending, failed, refresh } = useAdminPending()
 
 async function load(): Promise<void> {
   loading.value = true
@@ -19,7 +20,7 @@ async function load(): Promise<void> {
   try {
     const [dash, users] = await Promise.all([
       getDashboard(),
-      listUsers({ page: 1, page_size: 8 }) as Promise<Paginated<AdminUser>>,
+      listUsers({ page: 1, page_size: 6 }) as Promise<Paginated<AdminUser>>,
     ])
     dashboard.value = dash
     recentUsers.value = users.items
@@ -30,6 +31,33 @@ async function load(): Promise<void> {
   }
 }
 onMounted(load)
+function update(): void {
+  load()
+  refresh()
+}
+
+// ---- Precisa de você agora: só entra o que tem alguém esperando ----
+const waiting = computed(() => {
+  const p = pending.value
+  if (!p) return []
+  const text = (n: number, one: string, many: string) => (n === 1 ? one : many)
+  // "A gente monta" chega pelo suporte: aqui conta separado, sem repetir.
+  const messages = p.support - p.setup
+  return [
+    { id: 'open-reports', count: p.reports, label: text(p.reports, 'denúncia para analisar', 'denúncias para analisar'), icon: 'i-lucide-flag', to: '/admin/denuncias' },
+    { id: 'waiting-support-card', count: messages, label: text(messages, 'mensagem de suporte sem resposta', 'mensagens de suporte sem resposta'), icon: 'i-lucide-life-buoy', to: '/admin/support?status=open' },
+    { id: 'waiting-setup', count: p.setup, label: text(p.setup, 'pedido para montar a página', 'pedidos para montar a página'), icon: 'i-lucide-wand-sparkles', to: '/admin/support?status=open&type=setup' },
+    { id: 'waiting-access', count: p.access, label: text(p.access, 'pessoa cadastrada sem receber o acesso', 'pessoas cadastradas sem receber o acesso'), icon: 'i-lucide-key-round', to: '/admin/users?access=not_sent' },
+  ].filter((item) => item.count > 0)
+})
+
+// ---- Ações ----
+const createOpen = ref(false)
+const person = ref('')
+function findPerson(): void {
+  const q = person.value.trim()
+  navigateTo({ path: '/admin/users', query: q ? { q } : {} })
+}
 
 const stats = computed(() => {
   const d = dashboard.value
@@ -100,42 +128,63 @@ const planDistribution = computed(() => {
 
 <template>
   <div>
-    <div class="flex items-center justify-between gap-4">
-      <div>
-        <h1 class="font-display text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-400">Visão geral da plataforma</p>
-      </div>
-      <UButton icon="i-lucide-refresh-cw" variant="ghost" color="neutral" size="sm" :disabled="loading" @click="load">
-        Atualizar
-      </UButton>
-    </div>
+    <AdminHeader title="Início" description="O que precisa de você e como o LinkLand está indo.">
+      <template #actions>
+        <UButton icon="i-lucide-refresh-cw" variant="ghost" color="neutral" aria-label="Atualizar" :disabled="loading" @click="update"><span class="hidden sm:inline">Atualizar</span></UButton>
+      </template>
+    </AdminHeader>
 
-    <!-- Erro -->
-    <div v-if="error" class="mt-6">
-      <UAlert color="error" variant="soft" icon="i-lucide-triangle-alert" title="Erro ao carregar" :description="error">
-        <template #actions>
-          <UButton size="sm" @click="load">Tentar novamente</UButton>
-        </template>
+    <section aria-labelledby="now" class="mt-6">
+      <h2 id="now" class="font-display text-lg font-semibold">Precisa de você agora</h2>
+      <UAlert
+        v-if="failed"
+        class="mt-3"
+        color="warning"
+        variant="soft"
+        icon="i-lucide-triangle-alert"
+        title="Não deu para conferir o que está esperando"
+      >
+        <template #actions><UButton size="sm" @click="refresh">Tentar novamente</UButton></template>
       </UAlert>
-    </div>
+      <USkeleton v-else-if="!pending" class="mt-3 h-[70px] w-full rounded-xl" />
+      <ul v-else-if="waiting.length" class="mt-3 grid gap-3 sm:grid-cols-2">
+        <li v-for="item in waiting" :key="item.id">
+          <NuxtLink
+            :to="item.to"
+            class="flex h-full items-center gap-3 rounded-xl border border-pink-300 bg-white p-4 transition hover:border-pink-500 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-primary-500 dark:border-pink-900 dark:bg-gray-900 dark:hover:border-pink-600"
+            :data-testid="item.id"
+          >
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-pink-100 text-pink-700 dark:bg-pink-950/60 dark:text-pink-300">
+              <UIcon :name="item.icon" class="size-5" aria-hidden="true" />
+            </span>
+            <span class="min-w-0 flex-1 text-sm leading-snug"><strong class="text-lg tabular-nums">{{ item.count.toLocaleString('pt-BR') }}</strong> {{ item.label }}</span>
+            <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
+          </NuxtLink>
+        </li>
+      </ul>
+      <p v-else class="mt-3 flex items-center gap-2.5 rounded-xl border border-gray-200 bg-white p-4 text-sm dark:border-gray-800 dark:bg-gray-900" data-testid="nothing-waiting">
+        <UIcon name="i-lucide-circle-check" class="size-5 shrink-0 text-success" aria-hidden="true" />
+        Tudo em dia. Ninguém esperando você.
+      </p>
+    </section>
+
+    <section aria-label="Ações" class="mt-4 flex flex-wrap gap-2">
+      <UButton icon="i-lucide-user-plus" class="flex-1 justify-center whitespace-nowrap sm:flex-none" @click="createOpen = true">Cadastrar pessoa</UButton>
+      <UButton to="/admin/convites" icon="i-lucide-pen-line" variant="subtle" class="flex-1 justify-center whitespace-nowrap sm:flex-none">Escrever convite</UButton>
+      <form role="search" class="flex min-w-0 basis-full gap-2 md:flex-1 md:basis-72" @submit.prevent="findPerson">
+        <UInput v-model="person" type="search" icon="i-lucide-search" placeholder="Buscar alguém por nome ou e-mail…" aria-label="Buscar alguém" class="min-w-0 flex-1" />
+        <UButton type="submit" variant="subtle" color="neutral">Buscar</UButton>
+      </form>
+    </section>
+
+    <UAlert v-if="error" class="mt-8" color="error" variant="soft" icon="i-lucide-triangle-alert" title="Não foi possível carregar os números" :description="error">
+      <template #actions><UButton size="sm" @click="load">Tentar novamente</UButton></template>
+    </UAlert>
 
     <template v-else>
-      <NuxtLink
-        v-if="dashboard?.open_reports"
-        to="/admin/denuncias"
-        class="mt-6 flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 transition hover:border-amber-400 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
-        data-testid="open-reports"
-      >
-        <UIcon name="i-lucide-flag" class="size-4 shrink-0" />
-        <span>
-          <strong>{{ dashboard.open_reports }}</strong>
-          {{ dashboard.open_reports === 1 ? 'denúncia esperando análise' : 'denúncias esperando análise' }}
-        </span>
-        <UIcon name="i-lucide-chevron-right" class="ml-auto size-4" />
-      </NuxtLink>
-
+      <h2 class="mt-8 font-display text-lg font-semibold">Números</h2>
       <!-- Stats cards -->
-      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <template v-if="loading">
           <USkeleton v-for="i in 4" :key="i" class="h-24 w-full rounded-xl" />
         </template>
@@ -145,10 +194,10 @@ const planDistribution = computed(() => {
           v-else
           :key="s.label"
           :to="s.to ?? undefined"
-          class="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+          class="group flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
           :class="s.to ? 'transition hover:border-primary-300 hover:shadow-sm dark:hover:border-primary-700' : ''"
         >
-          <div :class="`flex size-11 shrink-0 items-center justify-center rounded-lg ${s.color}`">
+          <div :class="`hidden size-10 shrink-0 sm:flex items-center justify-center rounded-lg ${s.color}`">
             <UIcon :name="s.icon" class="size-5" />
           </div>
           <div class="min-w-0">
@@ -159,12 +208,11 @@ const planDistribution = computed(() => {
         </component>
       </div>
 
-      <!-- Plan distribution + quick links -->
-      <div class="mt-4 grid gap-4 lg:grid-cols-3">
+      <div class="mt-4 grid items-start gap-4 xl:grid-cols-[2fr_3fr]">
         <!-- Distribuição por plano -->
-        <UCard class="lg:col-span-1">
+        <UCard>
           <template #header>
-            <h2 class="font-display font-semibold">Distribuição por plano</h2>
+            <h3 class="font-display font-semibold">Contas em cada plano</h3>
           </template>
           <div v-if="loading" class="space-y-3">
             <USkeleton v-for="i in 3" :key="i" class="h-8 w-full rounded" />
@@ -185,121 +233,30 @@ const planDistribution = computed(() => {
           </div>
         </UCard>
 
-        <!-- Ações rápidas -->
-        <UCard class="lg:col-span-2">
+        <UCard :ui="{ body: 'p-0 sm:p-0' }">
           <template #header>
-            <h2 class="font-display font-semibold">Ações rápidas</h2>
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="font-display font-semibold">Cadastros recentes</h3>
+              <UButton to="/admin/users" size="xs" variant="ghost" color="neutral" trailing-icon="i-lucide-arrow-right">Ver todos</UButton>
+            </div>
           </template>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <NuxtLink
-              to="/admin/users"
-              class="flex items-center gap-3 rounded-lg border border-gray-200 p-3.5 transition hover:border-primary-300 hover:shadow-sm dark:border-gray-800 dark:hover:border-primary-700"
-            >
-              <UIcon name="i-lucide-users" class="size-5 text-blue-500" />
-              <div>
-                <p class="text-sm font-medium">Todos os usuários</p>
-                <p class="text-xs text-gray-600 dark:text-gray-400">Ver e gerenciar todos</p>
-              </div>
-              <UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-gray-400" />
-            </NuxtLink>
-            <NuxtLink
-              to="/admin/users?plan=free"
-              class="flex items-center gap-3 rounded-lg border border-gray-200 p-3.5 transition hover:border-primary-300 hover:shadow-sm dark:border-gray-800 dark:hover:border-primary-700"
-            >
-              <UIcon name="i-lucide-user" class="size-5 text-gray-600" />
-              <div>
-                <p class="text-sm font-medium">Usuários Free</p>
-                <p class="text-xs text-gray-600 dark:text-gray-400">Candidatos a upgrade</p>
-              </div>
-              <UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-gray-400" />
-            </NuxtLink>
-            <NuxtLink
-              to="/admin/users?plan=premium"
-              class="flex items-center gap-3 rounded-lg border border-gray-200 p-3.5 transition hover:border-primary-300 hover:shadow-sm dark:border-gray-800 dark:hover:border-primary-700"
-            >
-              <UIcon name="i-lucide-sparkles" class="size-5 text-amber-500" />
-              <div>
-                <p class="text-sm font-medium">Usuários Premium</p>
-                <p class="text-xs text-gray-600 dark:text-gray-400">Assinantes ativos</p>
-              </div>
-              <UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-gray-400" />
-            </NuxtLink>
-            <NuxtLink
-              to="/admin/users?has_referral=true"
-              class="flex items-center gap-3 rounded-lg border border-gray-200 p-3.5 transition hover:border-primary-300 hover:shadow-sm dark:border-gray-800 dark:hover:border-primary-700"
-            >
-              <UIcon name="i-lucide-tag" class="size-5 text-orange-500" />
-              <div>
-                <p class="text-sm font-medium">Com indicação</p>
-                <p class="text-xs text-gray-600 dark:text-gray-400">Usuários com código</p>
-              </div>
-              <UIcon name="i-lucide-chevron-right" class="ml-auto size-4 text-gray-400" />
-            </NuxtLink>
+          <div v-if="loading" class="space-y-2 p-4">
+            <USkeleton v-for="i in 5" :key="i" class="h-12 w-full rounded-lg" />
           </div>
+          <p v-else-if="!recentUsers.length" class="p-6 text-center text-sm text-gray-600 dark:text-gray-400">Ninguém se cadastrou ainda.</p>
+          <ul v-else class="divide-y divide-gray-100 dark:divide-gray-800">
+            <li v-for="u in recentUsers" :key="u.id">
+              <AdminPersonLink :to="`/admin/users/${u.id}`" :name="u.name" :detail="u.email" :date="formatDate(u.created_at)">
+                <UBadge v-if="!u.is_active" color="error" variant="subtle" size="sm">Suspenso</UBadge>
+                <UBadge v-if="u.access_status === 'not_sent'" color="warning" variant="subtle" size="sm">{{ accessStatusLabel.not_sent }}</UBadge>
+                <UBadge :color="planBadgeColor[u.plan]" variant="subtle" size="sm">{{ planLabel[u.plan] }}</UBadge>
+              </AdminPersonLink>
+            </li>
+          </ul>
         </UCard>
       </div>
-
-      <!-- Usuários recentes -->
-      <UCard class="mt-4">
-        <template #header>
-          <div class="flex items-center justify-between gap-3">
-            <h2 class="font-display font-semibold">Cadastros recentes</h2>
-            <UButton to="/admin/users" size="xs" variant="ghost" color="neutral" trailing-icon="i-lucide-arrow-right">
-              Ver todos
-            </UButton>
-          </div>
-        </template>
-
-        <div v-if="loading" class="space-y-2">
-          <USkeleton v-for="i in 5" :key="i" class="h-12 w-full rounded-lg" />
-        </div>
-        <div v-else-if="recentUsers.length === 0" class="py-6 text-center text-sm text-gray-600 dark:text-gray-400">
-          Nenhum usuário encontrado.
-        </div>
-        <div v-else class="divide-y divide-gray-100 dark:divide-gray-800">
-          <NuxtLink
-            v-for="u in recentUsers"
-            :key="u.id"
-            :to="`/admin/users/${u.id}`"
-            class="flex items-center gap-3 py-3 transition first:pt-0 last:pb-0 hover:opacity-80"
-          >
-            <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-              {{ u.name.charAt(0).toUpperCase() }}
-            </div>
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-medium">{{ u.name }}</p>
-              <p class="truncate text-xs text-gray-600 dark:text-gray-400">{{ u.email }}</p>
-            </div>
-            <div class="flex shrink-0 items-center gap-2">
-              <UBadge
-                v-if="u.referral_code"
-                color="warning"
-                variant="subtle"
-                size="sm"
-                icon="i-lucide-tag"
-              >
-                indicado
-              </UBadge>
-              <UBadge
-                :color="planBadgeColor[u.plan]"
-                variant="subtle"
-                size="sm"
-              >
-                {{ planLabel[u.plan] }}
-              </UBadge>
-              <UBadge
-                :color="u.is_active ? 'success' : 'error'"
-                variant="subtle"
-                size="sm"
-                class="hidden sm:inline-flex"
-              >
-                {{ u.is_active ? 'Ativo' : 'Inativo' }}
-              </UBadge>
-              <UIcon name="i-lucide-chevron-right" class="size-4 text-gray-400" />
-            </div>
-          </NuxtLink>
-        </div>
-      </UCard>
     </template>
+
+    <CreateAccountModal v-model:open="createOpen" @created="update" />
   </div>
 </template>

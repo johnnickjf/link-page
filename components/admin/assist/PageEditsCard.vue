@@ -76,7 +76,7 @@ async function restore(): Promise<void> {
     <template #header>
       <div class="flex items-center gap-2">
         <UIcon name="i-lucide-history" class="size-4 text-gray-600 dark:text-gray-400" />
-        <h3 class="font-display font-semibold">Mudanças feitas por você</h3>
+        <h2 class="font-display font-semibold">Mudanças feitas por você</h2>
       </div>
     </template>
     <UAlert v-if="error" color="error" variant="soft" :description="error">

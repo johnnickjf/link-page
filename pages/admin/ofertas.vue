@@ -8,15 +8,15 @@ useHead({
 })
 
 const admin = useAdminApi()
-const status = ref<AdminOfferStatus | 'all'>('all')
-const statuses = [
-  { value: 'all' as const, label: 'Todas' },
+const statuses: { value: AdminOfferStatus | 'all'; label: string }[] = [
+  { value: 'all', label: 'Todas' },
   ...(['used', 'redeemed', 'lost', 'expired', 'shown'] as const).map((value) => ({ value, label: offerStatusLabel[value] })),
 ]
 
-const { search, page, data, loading, error, load, totalPages, goTo } = useAdminList(admin.listOffers, () => ({
-  status: status.value === 'all' ? undefined : status.value,
-}))
+const { search, filter, filtered, clear, page, data, loading, error, load, totalPages, goTo } = useAdminList(admin.listOffers, {
+  status: statuses.map((s) => s.value),
+})
+const status = filter('status')
 
 const steps = computed(() => {
   const d = data.value
@@ -38,10 +38,7 @@ function detail(o: AdminOffer): string {
 
 <template>
   <div>
-    <h1 class="font-display text-2xl font-bold tracking-tight">Ofertas</h1>
-    <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
-      O desconto de primeiro mês mostrado a quem quase assinou no editor.
-    </p>
+    <AdminHeader title="Ofertas" description="Quem viu o desconto de primeiro mês, que aparece para quem quase assinou, e quem aproveitou." />
 
     <dl v-if="steps.length" class="mt-5 grid grid-cols-3 gap-3">
       <div v-for="s in steps" :key="s.label" class="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 dark:border-gray-800 dark:bg-gray-900">
@@ -51,35 +48,25 @@ function detail(o: AdminOffer): string {
       </div>
     </dl>
 
-    <UInput v-model="search" type="search" icon="i-lucide-search" placeholder="Nome ou e-mail" aria-label="Buscar pessoa" class="mt-5 w-full sm:max-w-sm" />
-    <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por situação">
-      <UButton
-        v-for="s in statuses"
-        :key="s.value"
-        size="sm"
-        :variant="status === s.value ? 'solid' : 'subtle'"
-        :color="status === s.value ? 'primary' : 'neutral'"
-        :aria-pressed="status === s.value"
-        @click="status = s.value"
-      >
-        {{ s.label }}
-      </UButton>
-    </div>
+    <UInput v-model="search" type="search" icon="i-lucide-search" placeholder="Buscar por nome ou e-mail…" aria-label="Buscar pessoa" class="mt-5 w-full sm:max-w-sm" />
+    <AdminChips v-model="status" class="mt-3" :options="statuses" label="Filtrar por situação" />
 
     <AdminListState
       :loading="loading"
       :error="error"
       :empty="!data?.items.length"
       empty-text="Nenhuma oferta por aqui."
+      :filtered="filtered"
       :page="page"
       :total-pages="totalPages"
       @retry="load"
+      @clear="clear"
       @go="goTo"
     >
       <ul class="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
         <li v-for="o in data?.items" :key="o.id" class="flex items-start justify-between gap-3 p-4 text-sm" data-testid="offer-row">
           <div class="min-w-0">
-            <NuxtLink :to="`/admin/users/${o.user_id}`" class="break-all font-medium text-primary-700 hover:underline dark:text-primary-300">
+            <NuxtLink :to="`/admin/users/${o.user_id}`" class="break-words font-medium text-primary-700 hover:underline dark:text-primary-300">
               {{ o.user_name }} · {{ o.user_email }}
             </NuxtLink>
             <p class="mt-0.5 text-xs text-gray-600 dark:text-gray-400">
