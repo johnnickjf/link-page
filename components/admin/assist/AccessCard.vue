@@ -78,7 +78,7 @@ const VIA = { email: 'por e-mail', link: 'por link', password: 'com senha provis
 const summary = computed(() => {
   const a = access.value
   if (!a) return ''
-  if (a.status === 'entered') return `A pessoa entrou e criou a senha dela em ${formatDateTime(a.completed_at)}.`
+  if (a.status === 'entered') return `A pessoa criou a senha dela em ${formatDateTime(a.completed_at)}.`
   if (a.status === 'sent') {
     return `Entregue ${a.sent_via ? VIA[a.sent_via] : ''} em ${formatDateTime(a.sent_at)}${a.sent_by ? `, por ${a.sent_by}` : ''}.`
   }
