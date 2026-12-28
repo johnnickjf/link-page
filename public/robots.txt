@@ -10,6 +10,7 @@ Disallow: /cancelamento
 Disallow: /support
 Disallow: /forgot-password
 Disallow: /reset-password
+Disallow: /primeiro-acesso
 Disallow: /verify-email
 Disallow: /resend-verification
 

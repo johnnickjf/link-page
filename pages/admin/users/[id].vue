@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { FormError, FormSubmitEvent } from '@nuxt/ui'
+import type { AccountAccess } from '~/types/assist'
 import type { AdminPage, AdminUser, CustomFeatures, ModerationPayload, Plan, UpdatePlanPayload, UserOrigin } from '~/types/api'
 
 definePageMeta({ layout: 'admin', middleware: 'superadmin' })
@@ -293,6 +294,15 @@ async function sendInvite(): Promise<void> {
   }
 }
 
+// ---- Pessoa cadastrada pelo admin ----
+/** Ainda não entrou: a senha e o e-mail dela se resolvem em "Acesso da pessoa". */
+const pending = computed(() => ['not_sent', 'sent'].includes(user.value?.access_status ?? ''))
+function onAccessChanged(access: AccountAccess): void {
+  if (user.value) user.value.access_status = access.status
+  emailsCard.value?.load()
+}
+const newPageOpen = ref(false)
+
 // ---- Exclusão ----
 const deleteOpen = ref(false)
 const deleting = ref(false)
@@ -365,6 +375,10 @@ async function confirmDelete(): Promise<void> {
               <UBadge :color="user.email_verified ? 'success' : 'warning'" variant="subtle">
                 {{ user.email_verified ? 'E-mail verificado' : 'E-mail pendente' }}
               </UBadge>
+              <template v-if="user.access_status">
+                <UBadge color="neutral" variant="subtle">Cadastrada por você</UBadge>
+                <UBadge :color="accessStatusColor[user.access_status]" variant="subtle">{{ accessStatusLabel[user.access_status] }}</UBadge>
+              </template>
             </div>
             <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ user.email }}</p>
             <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-gray-600 dark:text-gray-400">
@@ -380,7 +394,7 @@ async function confirmDelete(): Promise<void> {
         <!-- Ações rápidas -->
         <div class="flex flex-wrap gap-2">
           <UButton
-            v-if="user.plan === 'free'"
+            v-if="user.plan === 'free' && !pending"
             size="sm"
             variant="subtle"
             color="primary"
@@ -402,7 +416,7 @@ async function confirmDelete(): Promise<void> {
             {{ user.is_active ? 'Suspender' : 'Reativar' }}
           </UButton>
           <UButton
-            v-if="!user.email_verified"
+            v-if="!user.email_verified && !pending"
             size="sm"
             variant="subtle"
             color="neutral"
@@ -592,8 +606,10 @@ async function confirmDelete(): Promise<void> {
           </div>
         </UCard>
 
+        <AccessCard v-if="user.access_status" :user="user" @changed="onAccessChanged" />
+
         <!-- Redefinir senha -->
-        <UCard>
+        <UCard v-if="!pending">
           <template #header>
             <div class="flex items-center gap-2">
               <UIcon name="i-lucide-key-round" class="size-4 text-gray-600" />
@@ -665,6 +681,7 @@ async function confirmDelete(): Promise<void> {
             <div class="flex items-center gap-2">
               <UIcon name="i-lucide-file-text" class="size-4 text-gray-600" />
               <h3 class="font-display font-semibold">Páginas</h3>
+              <UButton v-if="!user.is_superadmin" class="ml-auto" size="sm" icon="i-lucide-plus" @click="newPageOpen = true">Criar página</UButton>
             </div>
           </template>
           <div v-if="pagesLoading" class="space-y-2">
@@ -690,7 +707,8 @@ async function confirmDelete(): Promise<void> {
                 <p class="truncate text-xs text-gray-600 dark:text-gray-400">/{{ p.slug }} · {{ p.template }}</p>
                 <p v-if="p.blocked_reason" class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ p.blocked_reason }}</p>
               </div>
-              <div class="flex gap-2">
+              <div class="flex flex-wrap gap-2">
+                <UButton v-if="!user.is_superadmin" :to="`/admin/paginas/${user.id}/${p.id}`" icon="i-lucide-pencil" size="sm" variant="subtle">Editar</UButton>
                 <UButton
                   v-if="p.blocked_at"
                   icon="i-lucide-eye"
@@ -704,6 +722,7 @@ async function confirmDelete(): Promise<void> {
                 </UButton>
                 <template v-else>
                   <UButton
+                    v-if="p.is_published || !pending"
                     icon="i-lucide-eye-off"
                     size="sm"
                     variant="ghost"
@@ -713,6 +732,7 @@ async function confirmDelete(): Promise<void> {
                     Tirar do ar
                   </UButton>
                   <UButton
+                    v-if="p.is_published"
                     :href="publicUrl(p.slug)"
                     target="_blank"
                     icon="i-lucide-external-link"
@@ -727,6 +747,8 @@ async function confirmDelete(): Promise<void> {
             </li>
           </ul>
         </UCard>
+
+        <PageEditsCard v-if="!user.is_superadmin" :user="user" @changed="loadPages" />
 
         <!-- Origem do cadastro -->
         <UCard v-if="userOrigin" data-testid="user-origin">
@@ -761,6 +783,7 @@ async function confirmDelete(): Promise<void> {
                 Aceitou os Termos de {{ userOrigin.terms_version.split('-').reverse().join('/') }}
                 em {{ formatDate(userOrigin.terms_accepted_at ?? undefined) }}.
               </template>
+              <template v-else-if="pending">Ainda não aceitou os Termos: isso acontece no primeiro acesso.</template>
               <template v-else>Cadastro anterior ao registro da versão dos Termos.</template>
             </p>
           </div>
@@ -795,12 +818,13 @@ async function confirmDelete(): Promise<void> {
                 <div>
                   <p class="text-sm font-medium">Verificação de e-mail</p>
                   <p class="text-xs text-gray-600 dark:text-gray-400">
-                    {{ user.email_verified ? 'E-mail já verificado.' : 'Liberar acesso manualmente.' }}
+                    {{ user.email_verified ? 'E-mail já verificado.' : pending ? 'A pessoa confirma o e-mail dela.' : 'Liberar acesso manualmente.' }}
                   </p>
                 </div>
                 <UBadge v-if="user.email_verified" color="success" variant="subtle" icon="i-lucide-circle-check">
                   Verificado
                 </UBadge>
+                <UBadge v-else-if="pending" color="neutral" variant="subtle">No primeiro acesso</UBadge>
                 <UButton
                   v-else
                   size="sm"
@@ -815,7 +839,7 @@ async function confirmDelete(): Promise<void> {
               </div>
             </div>
 
-            <div v-if="user.plan === 'free'" class="border-t border-gray-100 pt-4 dark:border-gray-800">
+            <div v-if="user.plan === 'free' && !pending" class="border-t border-gray-100 pt-4 dark:border-gray-800">
               <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p class="text-sm font-medium">Convite Premium</p>
@@ -838,7 +862,7 @@ async function confirmDelete(): Promise<void> {
           </div>
         </UCard>
 
-        <UserEmailsCard ref="emailsCard" :user="user" />
+        <UserEmailsCard ref="emailsCard" :user="user" :pending="pending" />
 
         <!-- Zona de perigo -->
         <UCard>
@@ -895,6 +919,8 @@ async function confirmDelete(): Promise<void> {
       <strong>/{{ blockTarget?.slug }}</strong> sai do ar na hora. O dono continua com a conta e as
       outras páginas, e nada é apagado.
     </ModerationModal>
+
+    <CreatePageModal v-if="user" v-model:open="newPageOpen" :user="user" />
 
     <!-- Modal excluir -->
     <UModal v-model:open="deleteOpen" title="Excluir usuário">

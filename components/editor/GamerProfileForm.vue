@@ -8,9 +8,8 @@ const meta = defineModel<GamerProfile>('meta', { required: true })
 const emit = defineEmits<{ saveKind: [], saveMeta: [] }>()
 defineProps<{ saving?: boolean }>()
 
-const auth = useAuthStore()
-const { open: openUpsell } = usePremiumUpsell()
-const canEdit = computed(() => auth.hasFeature('gamer_header'))
+const editor = useEditorContext()
+const canEdit = computed(() => editor.hasFeature('gamer_header'))
 
 const isGamer = computed({
   get: () => kind.value === 'gamer',
@@ -42,7 +41,7 @@ const isGamer = computed({
       v-else-if="!canEdit"
       class="flex cursor-pointer items-center justify-between gap-3 text-sm text-gray-600 dark:text-gray-400"
       data-testid="gamer-header-locked"
-      @click="openUpsell('gamer')"
+      @click="editor.offer('gamer')"
     >
       <span>Gamertag, jogo principal, região e status de "procurando squad" no topo da página.</span>
       <UBadge color="primary" variant="subtle" size="sm" class="shrink-0">Gamer</UBadge>
@@ -61,7 +60,7 @@ const isGamer = computed({
         </UFormField>
       </div>
       <USwitch v-model="meta.looking_for_group" label="Procurando squad" />
-      <div class="flex justify-end">
+      <div v-if="!editor.assisted" class="flex justify-end">
         <UButton :loading="saving" icon="i-lucide-save" @click="emit('saveMeta')">Salvar perfil</UButton>
       </div>
     </div>

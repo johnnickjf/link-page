@@ -8,9 +8,9 @@ const avatarUrl = defineModel<string>('avatarUrl', { default: '' })
 const props = defineProps<{ saving?: boolean; pageId: string }>()
 const emit = defineEmits<{ save: [] }>()
 
-const store = usePagesStore()
-// Avatar usa o endpoint dedicado POST /page/{id}/avatar.
-const uploadAvatar = (file: File) => store.uploadAvatar(props.pageId, file)
+const editor = useEditorContext()
+// No editor comum, o endpoint dedicado POST /page/{id}/avatar.
+const uploadAvatar = (file: File) => editor.uploadAvatar(props.pageId, file)
 </script>
 
 <template>
@@ -44,7 +44,7 @@ const uploadAvatar = (file: File) => store.uploadAvatar(props.pageId, file)
         />
       </UFormField>
 
-      <div class="flex justify-end">
+      <div v-if="!editor.assisted" class="flex justify-end">
         <UButton :loading="saving" icon="i-lucide-save" @click="emit('save')">
           Salvar
         </UButton>

@@ -18,9 +18,12 @@ function thumb(kit: Kit): string {
   const preset = BACKGROUND_PRESETS.find((b) => b.id === kit.background)
   return backgroundThumb(kit.background, preset?.base ?? '#fff')
 }
-const auth = useAuthStore()
+const editor = useEditorContext()
 const plan = (kit: Kit) => kitLook(kit).plan
-const isLocked = (kit: Kit) => plan(kit) !== 'free' && !auth.hasFeature(`background:${kit.background}`)
+const isLocked = (kit: Kit) => plan(kit) !== 'free' && !editor.hasFeature(`background:${kit.background}`)
+function choose(kit: Kit): void {
+  if (!editor.deny(isLocked(kit))) theme.value = applyKit(theme.value, kit)
+}
 const RADIUS = { pill: '9999px', rounded: '5px', square: '2px' }
 </script>
 
@@ -52,7 +55,8 @@ const RADIUS = { pill: '9999px', rounded: '5px', square: '2px' }
         :aria-checked="active === kit.id"
         class="look-option group"
         :data-kit="kit.id"
-        @click="theme = applyKit(theme, kit)"
+        :aria-disabled="editor.assisted && isLocked(kit) ? true : undefined"
+        @click="choose(kit)"
       >
         <span class="look-circle" :class="{ 'look-circle--on': active === kit.id }">
           <span class="flex size-full flex-col items-center justify-center gap-1 rounded-full" :style="{ background: thumb(kit) }">

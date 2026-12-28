@@ -1,4 +1,5 @@
 import type { AdminMilestone, AdminOfferStatus, EmailStatus, InviteArea, InviteGoal, InviteTarget, Plan, SupportStatus, SupportType } from '~/types/api'
+import type { AccessStatus, PageEdit } from '~/types/assist'
 
 export const planLabel: Record<Plan, string> = {
   free: 'Free',
@@ -59,6 +60,7 @@ export const emailKindLabel: Record<string, string> = {
   premium_invite: 'Convite Premium',
   invite: 'Convite do admin',
   welcome: 'Boas-vindas',
+  account_access: 'Acesso à conta',
   email_verification: 'Confirmação de e-mail',
   password_reset: 'Nova senha',
   password_changed: 'Senha alterada',
@@ -144,3 +146,24 @@ export const inviteTargetLabel: Record<InviteTarget, string> = {
 }
 
 export const inviteVariables = ['{nome}', '{cupom}', '{desconto}', '{link}'] as const
+
+// ---- Pessoas cadastradas pelo admin ----
+export const accessStatusLabel: Record<AccessStatus, string> = {
+  not_sent: 'Acesso não enviado',
+  sent: 'Acesso enviado',
+  entered: 'Já entrou',
+}
+
+export const accessStatusColor: Record<AccessStatus, 'warning' | 'primary' | 'success'> = {
+  not_sent: 'warning',
+  sent: 'primary',
+  entered: 'success',
+}
+
+export const pageEditLabel: Record<PageEdit['action'], string> = {
+  create: 'Criou a página',
+  edit: 'Editou',
+  publish: 'Publicou',
+  unpublish: 'Despublicou',
+  restore: 'Restaurou uma versão',
+}

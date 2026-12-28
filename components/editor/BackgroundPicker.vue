@@ -11,9 +11,9 @@ const props = defineProps<{ template: string }>()
 /** `colors`: levar aos ajustes finos, onde ficam cor sólida e degradê. */
 const emit = defineEmits<{ colors: [] }>()
 
-const auth = useAuthStore()
+const editor = useEditorContext()
 const { uploadImage } = useImageUpload()
-const canCustom = computed(() => auth.canUseFeature('custom_background'))
+const canCustom = computed(() => editor.hasFeature('custom_background'))
 
 const shown = computed(() => BACKGROUND_PRESETS.filter((b) => matchesLook(b, filter.value)))
 const still = computed(() => shown.value.filter((b) => !b.animated))
@@ -31,12 +31,14 @@ const current = computed<{ name: string, look?: LookItem }>(() => {
 const original = computed(() => templateSwatch(props.template))
 
 function isLocked(b: BackgroundPreset): boolean {
-  return b.plan !== 'free' && !auth.hasFeature(`background:${b.id}`)
+  return b.plan !== 'free' && !editor.hasFeature(`background:${b.id}`)
 }
 function choose(b: BackgroundPreset): void {
+  if (editor.deny(isLocked(b))) return
   theme.value = applyBackground(theme.value, b)
 }
 function chooseImage(): void {
+  if (editor.deny(!canCustom.value)) return
   if (!isImage.value) theme.value = { ...applyBackground(theme.value, null), background_type: 'image' }
 }
 const isActive = (b: BackgroundPreset) =>
@@ -80,6 +82,7 @@ const isActive = (b: BackgroundPreset) =>
             :aria-checked="isActive(b)"
             class="look-option group"
             :data-background-option="b.id"
+            :aria-disabled="editor.assisted && isLocked(b) ? true : undefined"
             @click="choose(b)"
           >
             <span class="look-tile" :class="{ 'look-tile--on': isActive(b) }" :style="{ background: backgroundThumb(b.id, b.base) }">

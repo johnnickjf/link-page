@@ -19,6 +19,8 @@ const nav = [
 
 function isActive(to: string): boolean {
   if (to === '/admin') return route.path === '/admin'
+  // Editar a página de uma pessoa faz parte de Usuários.
+  if (to === '/admin/users' && route.path.startsWith('/admin/paginas')) return true
   return route.path.startsWith(to)
 }
 

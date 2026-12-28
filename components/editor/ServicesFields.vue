@@ -2,22 +2,21 @@
 import type { ServicesForm } from '~/types/api'
 
 const form = defineModel<ServicesForm>({ required: true })
-const auth = useAuthStore()
-const { open: openPremiumUpsell } = usePremiumUpsell()
+const editor = useEditorContext()
 
-const max = computed(() => (auth.hasFeature('services_unlimited') ? PAID_SERVICES : FREE_SERVICES))
-const canBook = computed(() => auth.hasFeature('service_booking'))
+const max = computed(() => (editor.hasFeature('services_unlimited') ? PAID_SERVICES : FREE_SERVICES))
+const canBook = computed(() => editor.hasFeature('service_booking'))
 
 function add(): void {
   if (form.value.items.length >= max.value) {
-    if (max.value === FREE_SERVICES) openPremiumUpsell('premium')
+    if (max.value === FREE_SERVICES) editor.offer('premium')
     return
   }
   form.value.items.push({ name: '', price: '', details: '' })
 }
 
 function toggleBooking(value: boolean): void {
-  if (value && !canBook.value) openPremiumUpsell('premium')
+  if (value && !canBook.value) editor.offer('premium')
   else form.value.booking = value
 }
 </script>

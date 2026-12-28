@@ -6,8 +6,8 @@ import type { Theme } from '~/types/api'
 const theme = defineModel<Theme>({ required: true })
 const props = defineProps<{ template: string }>()
 
-const auth = useAuthStore()
-const canCustom = computed(() => auth.canUseFeature('custom_background'))
+const editor = useEditorContext()
+const canCustom = computed(() => editor.hasFeature('custom_background'))
 
 const TYPES = [
   { value: undefined, label: 'Do tema' },
@@ -39,6 +39,7 @@ function startColor(): string {
 
 function choose(type: (typeof TYPES)[number]['value']): void {
   if (theme.value.background_type === type) return
+  if (editor.deny(Boolean(type) && !canCustom.value)) return
   const from = startColor()
   const next = applyBackground(theme.value, null)
   if (type === 'color') Object.assign(next, { background_type: type, background_value: from })

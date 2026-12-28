@@ -9,9 +9,9 @@ defineProps<{ saving?: boolean; template: string; avatarUrl?: string; canUndo?: 
 /** `step`: um toque vai mudar o visual agora (para o Desfazer). */
 const emit = defineEmits<{ save: [], step: [], undo: [] }>()
 
-const auth = useAuthStore()
-const canFont = computed(() => auth.canUseFeature('custom_font'))
-const canHideBranding = computed(() => auth.canUseFeature('hide_branding'))
+const editor = useEditorContext()
+const canFont = computed(() => editor.hasFeature('custom_font'))
+const canHideBranding = computed(() => editor.hasFeature('hide_branding'))
 /** Combinação, fundo e formato da foto: um toque muda tudo, e o Desfazer volta. */
 const quickTheme = computed({
   get: () => theme.value,
@@ -34,6 +34,7 @@ async function openColors(): Promise<void> {
   if (!el) return
   // Abaixo do que está fixo no topo (menu e prévia do celular).
   const preview = document.querySelector('[data-testid="mini-preview"]')
+    ?? document.querySelector('[data-testid="assist-banner"]')
   const covered = (preview ? preview.getBoundingClientRect().bottom : 64) + 16
   window.scrollBy({ top: el.getBoundingClientRect().top - covered, behavior: 'instant' })
   el.focus({ preventScroll: true })
@@ -47,8 +48,15 @@ const showLevel = computed({
 })
 
 function setBranding(hidden: boolean): void {
+  if (editor.deny(hidden && !canHideBranding.value)) return
   const { hide_branding: _old, ...rest } = theme.value
   theme.value = hidden ? { ...rest, hide_branding: true } : rest
+}
+
+function toggleFont(font: string): void {
+  const active = theme.value.font === font
+  if (editor.deny(!active && !canFont.value)) return
+  theme.value.font = active ? undefined : font
 }
 
 const buttonStyles = [
@@ -218,7 +226,8 @@ const FONTS = [
                 : 'border-gray-200 hover:border-gray-300 dark:border-gray-700'
             "
             :style="{ fontFamily: `'${f.value}', sans-serif` }"
-            @click="theme.font = theme.font === f.value ? undefined : f.value"
+            :aria-disabled="editor.assisted && !canFont && theme.font !== f.value ? true : undefined"
+            @click="toggleFont(f.value)"
           >
             <span class="text-sm font-medium leading-tight">{{ f.label }}</span>
             <span class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ f.hint }}</span>
@@ -265,7 +274,7 @@ const FONTS = [
       </div>
       </div>
 
-      <div class="flex justify-end">
+      <div v-if="!editor.assisted" class="flex justify-end">
         <UButton :loading="saving" icon="i-lucide-save" @click="emit('save')">
           Salvar aparência
         </UButton>

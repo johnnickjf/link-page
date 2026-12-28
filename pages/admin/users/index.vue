@@ -55,6 +55,7 @@ onMounted(load)
 const totalPages = computed(() =>
   data.value ? Math.max(1, Math.ceil(data.value.total / PAGE_SIZE)) : 1,
 )
+const createOpen = ref(false)
 function goTo(p: number): void {
   page.value = p
   load()
@@ -76,6 +77,7 @@ function goTo(p: number): void {
           {{ data.total }}
         </UBadge>
       </div>
+      <UButton icon="i-lucide-user-plus" size="sm" @click="createOpen = true">Cadastrar pessoa</UButton>
     </div>
 
     <!-- Filtros -->
@@ -172,6 +174,10 @@ function goTo(p: number): void {
                   <UBadge v-if="u.referral_code" color="warning" variant="subtle" size="sm" icon="i-lucide-tag">
                     {{ u.referral_code }}
                   </UBadge>
+                  <template v-if="u.access_status">
+                    <UBadge color="neutral" variant="subtle" size="sm">Cadastrada por você</UBadge>
+                    <UBadge :color="accessStatusColor[u.access_status]" variant="subtle" size="sm">{{ accessStatusLabel[u.access_status] }}</UBadge>
+                  </template>
                 </div>
               </div>
             </div>
@@ -249,5 +255,6 @@ function goTo(p: number): void {
         </UButton>
       </div>
     </template>
+    <CreateAccountModal v-model:open="createOpen" @created="load" />
   </div>
 </template>

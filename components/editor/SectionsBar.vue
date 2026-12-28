@@ -17,7 +17,7 @@ const emit = defineEmits<{
   upsell: []
 }>()
 
-const store = usePagesStore()
+const editor = useEditorContext()
 const toast = useToast()
 
 const MAX_TABS = 3
@@ -63,12 +63,12 @@ async function submit(): Promise<void> {
   formError.value = null
   try {
     if (editing.value) {
-      await store.updateTab(editing.value.id, {
+      await editor.updateTab(editing.value.id, {
         name: form.name.trim(),
         icon: form.icon || null,
       })
     } else {
-      await store.createTab(props.pageId, {
+      await editor.createTab(props.pageId, {
         name: form.name.trim(),
         icon: form.icon || null,
       })
@@ -88,9 +88,9 @@ async function removeTab(): Promise<void> {
   if (!editing.value) return
   deleting.value = true
   try {
-    await store.deleteTab(editing.value.id)
+    await editor.deleteTab(editing.value.id)
     modalOpen.value = false
-    toast.add({ title: 'Seção excluída', color: 'success' })
+    toast.add({ title: editor.assisted ? 'Seção excluída do rascunho' : 'Seção excluída', color: 'success' })
     emit('changed')
   } catch (e) {
     formError.value = getApiErrorMessage(e)
@@ -194,7 +194,7 @@ async function removeTab(): Promise<void> {
             v-if="!editing && tabs.length === 0"
             class="rounded-lg bg-gray-50 p-3 text-xs text-gray-500 dark:bg-gray-800/60 dark:text-gray-400"
           >
-            Suas caixas atuais viram a seção <strong>Início</strong> e criamos esta
+            {{ editor.assisted ? 'As' : 'Suas' }} caixas atuais viram a seção <strong>Início</strong> e criamos esta
             nova ao lado. No visitante, um toggle troca entre elas.
           </p>
 

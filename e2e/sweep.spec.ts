@@ -11,6 +11,7 @@ import { API, PASSWORD, disableTracking, expect, login, settle, skipOnboarding, 
 const PUBLIC_ROUTES = [
   '/', '/gamer', '/login', '/register', '/register?kind=gamer', '/forgot-password',
   '/reset-password?token=invalido', '/verify-email?token=invalido', '/resend-verification',
+  '/primeiro-acesso', '/primeiro-acesso#invalido', '/preview/link#invalido',
   '/termos', '/privacidade', '/denunciar', '/para/negocios', '/para/barbearia', '/para/confeitaria', '/nao-existe-xyz',
 ]
 const USER_ROUTES = ['/dashboard', '/settings', '/account', '/support', '/support?assunto=montar', '/cancelamento']
@@ -150,6 +151,8 @@ test('sitemap inclui a home gamer e não expõe rotas privadas', async ({ reques
   expect(body).toContain('/gamer')
   expect(body).not.toContain('/dashboard')
   expect(body).not.toContain('/editor')
+  expect(body).not.toContain('/primeiro-acesso')
+  expect(body).not.toContain('/preview')
 })
 
 test('perfil gamer desligado não mostra o cabeçalho na página pública', async ({ page, request }) => {

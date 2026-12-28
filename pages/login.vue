@@ -37,7 +37,7 @@ async function onSubmit(event: FormSubmitEvent<typeof state>): Promise<void> {
   notVerified.value = false
   try {
     const me = await login(event.data.email, event.data.password)
-    await navigateTo(me.is_superadmin ? '/admin' : '/dashboard')
+    await navigateTo(!me ? '/primeiro-acesso' : me.is_superadmin ? '/admin' : '/dashboard')
   } catch (err) {
     const message = getApiErrorMessage(err)
     // 400 "E-mail nao verificado" → oferece reenviar a confirmação.

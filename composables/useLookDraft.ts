@@ -20,9 +20,10 @@ interface StoredDraft {
 /**
  * Rascunho do visual (tema + aparência). Nada muda na página publicada até salvar. O
  * rascunho também fica guardado neste aparelho, para não se perder quando a pessoa sai
- * para o pagamento, fecha a aba ou recarrega.
+ * para o pagamento, fecha a aba ou recarrega. `keep: false` não guarda (nem lê) nada: é a
+ * página de outra pessoa.
  */
-export function useLookDraft(pageId: Ref<string>) {
+export function useLookDraft(pageId: Ref<string>, keep = true) {
   const template = ref('minimal')
   const theme = ref<Theme>({})
   const saved = ref<Look>({ template: 'minimal', theme: {} })
@@ -53,6 +54,7 @@ export function useLookDraft(pageId: Ref<string>) {
   // ---- Rascunho guardado no aparelho ----
   const key = computed(() => `ll_look_${pageId.value}`)
   function read(): StoredDraft | null {
+    if (!keep) return null
     try {
       const draft = JSON.parse(localStorage.getItem(key.value) ?? 'null') as StoredDraft | null
       return draft?.look?.template && draft.look.theme && Date.now() - draft.at < MAX_AGE ? draft : null
@@ -61,6 +63,7 @@ export function useLookDraft(pageId: Ref<string>) {
     }
   }
   function store(saveOnReturn = false): void {
+    if (!keep) return
     try {
       if (!dirty.value) {
         localStorage.removeItem(key.value)

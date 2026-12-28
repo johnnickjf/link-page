@@ -18,6 +18,8 @@ export interface AuthToken {
   access_token: string
   token_type: string
   expires_in?: number
+  /** Senha provisória: o token só serve para criar a senha em /primeiro-acesso. */
+  first_access?: boolean
 }
 
 /** Limites efetivos do plano (null = ilimitado). */
@@ -525,6 +527,8 @@ export interface AdminUser {
   custom_features: CustomFeatures | null
   suspended_at?: string | null
   suspension_reason?: string | null
+  /** null = a pessoa se cadastrou sozinha. */
+  access_status?: 'not_sent' | 'sent' | 'entered' | null
   created_at?: string
   updated_at?: string
 }

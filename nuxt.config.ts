@@ -80,6 +80,7 @@ export default defineNuxtConfig({
       '/support',
       '/forgot-password',
       '/reset-password',
+      '/primeiro-acesso',
       '/verify-email',
       '/resend-verification',
     ],

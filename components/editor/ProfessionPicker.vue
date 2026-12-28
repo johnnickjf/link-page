@@ -14,7 +14,7 @@ const chosen = defineModel<Profession | undefined>('profession')
 const props = defineProps<{ hasServices?: boolean, compact?: boolean }>()
 const emit = defineEmits<{ services: [profession: Profession] }>()
 
-const auth = useAuthStore()
+const editor = useEditorContext()
 const VERSIONS = [
   { id: 'free', label: 'Versão grátis' },
   { id: 'premium', label: 'Versão Premium' },
@@ -32,13 +32,17 @@ const version = computed<Version | null>(() => {
   return matches(chosen.value.premium) ? 'premium' : matches(chosen.value.free) ? 'free' : null
 })
 
+const canPremium = (p: Profession) => editor.hasFeature(`template:${p.premium.template}`)
 function apply(option: ProfessionLook): void {
   look.value = applyProfession(look.value.theme, option)
+}
+function pick(p: Profession, id: Version): void {
+  if (!editor.deny(id === 'premium' && !canPremium(p))) apply(p[id])
 }
 const versions = useTemplateRef<HTMLElement>('versions')
 async function choose(p: Profession): Promise<void> {
   chosen.value = p
-  apply(!props.compact && auth.hasFeature(`template:${p.premium.template}`) ? p.premium : p.free)
+  apply(!props.compact && canPremium(p) ? p.premium : p.free)
   // As versões ficam embaixo da lista: aparecem inteiras, acima da barra de salvar.
   await nextTick()
   versions.value?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
@@ -84,7 +88,8 @@ function thumb(option: ProfessionLook): { bg: string, bar: string } {
           :aria-checked="version === v.id"
           class="look-option"
           :data-version="v.id"
-          @click="apply(chosen[v.id])"
+          :aria-disabled="editor.assisted && v.id === 'premium' && !canPremium(chosen) ? true : undefined"
+          @click="pick(chosen, v.id)"
         >
           <span class="look-tile" :class="{ 'look-tile--on': version === v.id }">
             <span class="flex size-full flex-col items-center justify-center gap-1.5" :style="{ background: thumb(chosen[v.id]).bg }">
@@ -92,7 +97,7 @@ function thumb(option: ProfessionLook): { bg: string, bar: string } {
             </span>
           </span>
           <span class="look-label">{{ v.label }}</span>
-          <LookPlanTag v-if="v.id === 'premium' && !auth.hasFeature(`template:${chosen.premium.template}`)" plan="premium" />
+          <LookPlanTag v-if="v.id === 'premium' && !canPremium(chosen)" plan="premium" />
         </button>
       </div>
       <div v-if="!hasServices" class="flex flex-col gap-2 rounded-xl bg-gray-50 p-3.5 sm:flex-row sm:items-center sm:justify-between dark:bg-gray-800/60">

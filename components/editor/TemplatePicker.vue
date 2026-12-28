@@ -8,7 +8,7 @@ const filter = defineModel<LookFilter>('filter', { required: true })
 const emit = defineEmits<{ step: [] }>()
 const props = defineProps<{ pageKind?: PageKind }>()
 
-const auth = useAuthStore()
+const editor = useEditorContext()
 const pagesStore = usePagesStore()
 
 const templates = ref<Template[]>([])
@@ -53,12 +53,12 @@ function planLabel(t: Template): string {
 }
 
 function isLocked(t: Template): boolean {
-  return Boolean(t.premium) && !auth.canUseTemplate(t.id)
+  return Boolean(t.premium) && !editor.hasFeature(`template:${t.id}`)
 }
 
 function select(t: Template): void {
   // Tema de outro plano também pode ser experimentado: o aviso só vem ao salvar.
-  if (t.id === model.value) return
+  if (t.id === model.value || editor.deny(isLocked(t))) return
   emit('step')
   model.value = t.id
 }
@@ -103,6 +103,7 @@ function select(t: Template): void {
         :class="model === t.id
           ? 'border-primary-500 ring-2 ring-primary-500/30'
           : 'border-gray-200 hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-sm dark:border-gray-700 dark:hover:border-gray-600'"
+        :aria-disabled="editor.assisted && isLocked(t) ? true : undefined"
         @click="select(t)"
       >
         <div

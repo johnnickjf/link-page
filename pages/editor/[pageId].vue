@@ -246,6 +246,16 @@ async function afterPayment(payment: string): Promise<void> {
 const previewBlocks = computed<PublicBlock[]>(() =>
   activeBlocks.value.filter((b) => b.is_active),
 )
+const preview = computed(() => ({
+  template: template.value,
+  title: title.value || 'Sua página',
+  bio: bio.value,
+  avatarUrl: avatarUrl.value,
+  theme: theme.value,
+  blocks: previewBlocks.value,
+  profileMeta: previewMeta.value,
+  progress: progress.value,
+}))
 const publicUrl = computed(() => `${origin}/${slug.value}`)
 
 // ---- Cabeçalho ----
@@ -755,65 +765,10 @@ async function copyPublicUrl(): Promise<void> {
           <div v-show="editorTab === 'look'" class="space-y-6">
           <!-- No celular a prévia completa fica em outra aba: esta acompanha a tela para a
                pessoa ver o resultado de cada toque na hora. -->
-          <div
-            v-if="miniPreview"
-            class="sticky top-16 z-30 -mx-1 flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-3 shadow-lg shadow-gray-900/10 dark:border-gray-700 dark:bg-gray-900"
-            data-testid="mini-preview"
-          >
-            <div class="h-[190px] w-[172px] shrink-0 overflow-hidden rounded-xl ring-1 ring-gray-900/10" aria-hidden="true" inert>
-              <div class="h-[432px] w-[391px] origin-top-left scale-[0.44] overflow-hidden">
-                <TemplateRenderer
-                  :template="template"
-                  :title="title || 'Sua página'"
-                  :bio="bio"
-                  :avatar-url="avatarUrl"
-                  :theme="theme"
-                  :blocks="previewBlocks"
-                  :profile-meta="previewMeta"
-                  :progress="progress"
-                  preview
-                />
-              </div>
-            </div>
-            <div class="min-w-0 flex-1 space-y-2">
-              <p class="text-sm font-medium">Como está ficando</p>
-              <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-smartphone" block @click="mobileTab = 'preview'">
-                Ver tudo
-              </UButton>
-              <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-undo-2" block class="max-[359px]:px-1 max-[359px]:text-xs" :disabled="!lookDraft.history.value.length" @click="lookDraft.undo()">
-                Desfazer
-              </UButton>
-            </div>
-          </div>
+          <MiniPreview v-if="miniPreview" :page="preview" :can-undo="lookDraft.history.value.length > 0" @full="mobileTab = 'preview'" @undo="lookDraft.undo()" />
 
           <!-- Fora das categorias: é um ponto de partida, com versão grátis e Premium. -->
-          <section class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900" data-testid="area-models">
-            <h2>
-              <button
-                type="button"
-                class="flex min-h-16 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                :aria-expanded="modelsOpen"
-                aria-controls="area-models-panel"
-                data-testid="area-models-toggle"
-                @click="modelsOpen = !modelsOpen"
-              >
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-950 dark:text-primary-300">
-                  <UIcon name="i-lucide-briefcase-business" class="size-5" aria-hidden="true" />
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block font-display font-semibold">Profissões</span>
-                  <span class="mt-0.5 block text-xs text-gray-600 dark:text-gray-300">Modelos prontos, com versão grátis e Premium</span>
-                </span>
-                <UIcon name="i-lucide-chevron-down" class="size-5 shrink-0 text-gray-500 transition-transform motion-reduce:transition-none" :class="{ 'rotate-180': modelsOpen }" aria-hidden="true" />
-              </button>
-            </h2>
-            <div v-if="modelsOpen" id="area-models-panel" class="px-4 pb-4">
-              <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">
-                Toque na sua área. Depois você muda o que quiser, e seus textos e links continuam iguais.
-              </p>
-              <ProfessionPicker v-model="look" v-model:profession="modelArea" :has-services="hasServices" @services="startServices" />
-            </div>
-          </section>
+          <AreaModels v-model="look" v-model:profession="modelArea" v-model:open="modelsOpen" :has-services="hasServices" @services="startServices" />
 
           <LookFilterBar v-model="lookFilter" />
 
@@ -896,17 +851,7 @@ async function copyPublicUrl(): Promise<void> {
             <div
               class="mx-auto h-[500px] w-full max-w-[380px] overflow-y-auto rounded-[2.25rem] border-[6px] border-gray-900 bg-white shadow-2xl shadow-gray-900/20 ring-1 ring-gray-900/10 dark:border-gray-700 dark:ring-white/10 sm:h-[640px]"
             >
-              <TemplateRenderer
-                :template="template"
-                :title="title || 'Sua página'"
-                :bio="bio"
-                :avatar-url="avatarUrl"
-                :theme="theme"
-                :blocks="previewBlocks"
-                :profile-meta="previewMeta"
-                :progress="progress"
-                preview
-              />
+              <TemplateRenderer v-bind="preview" preview />
             </div>
             <p class="mx-auto mt-2.5 max-w-[380px] truncate text-center text-xs text-gray-500 dark:text-gray-400">
               {{ publicUrl }}

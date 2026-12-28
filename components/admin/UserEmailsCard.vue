@@ -2,7 +2,8 @@
 import type { AdminEmail, AdminReportInfo, AdminUser } from '~/types/api'
 
 // Resumo mensal (liga, desliga, envia) e tudo o que já foi enviado para a pessoa.
-const props = defineProps<{ user: AdminUser }>()
+// `pending`: cadastrada pelo admin e ainda não entrou; até lá nenhum e-mail sai.
+const props = defineProps<{ user: AdminUser, pending?: boolean }>()
 
 const admin = useAdminApi()
 const toast = useToast()
@@ -38,6 +39,7 @@ const options: { value: boolean | null; label: string }[] = [
 const explanation = computed(() => {
   const r = report.value
   if (!r) return ''
+  if (props.pending) return 'Nada é enviado antes de a pessoa entrar pela primeira vez.'
   if (r.opted_out) return 'A pessoa pediu para parar de receber. Nada é enviado, mesmo ligado.'
   if (r.setting === true) return 'Recebe todo mês, em qualquer plano.'
   if (r.setting === false) return 'Não recebe, em nenhum plano.'
@@ -45,6 +47,8 @@ const explanation = computed(() => {
     ? 'Recebe todo mês, porque o plano inclui.'
     : 'Não recebe, porque o plano não inclui.'
 })
+
+const receives = computed(() => !!report.value?.active && !report.value.opted_out && !props.pending)
 
 const saving = ref(false)
 async function choose(setting: boolean | null): Promise<void> {
@@ -107,13 +111,13 @@ const visible = computed(() => (showAll.value ? items.value : items.value.slice(
         <div class="min-w-0">
           <p id="monthly-report" class="text-sm font-medium">
             Resumo mensal
-            <UBadge class="ml-1" :color="report.active && !report.opted_out ? 'success' : 'neutral'" variant="subtle" data-testid="report-state">
-              {{ report.active && !report.opted_out ? 'Recebe' : 'Não recebe' }}
+            <UBadge class="ml-1" :color="receives ? 'success' : 'neutral'" variant="subtle" data-testid="report-state">
+              {{ receives ? 'Recebe' : pending ? 'Ainda não recebe' : 'Não recebe' }}
             </UBadge>
           </p>
           <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ explanation }}</p>
         </div>
-        <UButton size="sm" variant="subtle" color="neutral" icon="i-lucide-send" class="shrink-0" @click="sendOpen = true">
+        <UButton v-if="!pending" size="sm" variant="subtle" color="neutral" icon="i-lucide-send" class="shrink-0" @click="sendOpen = true">
           Enviar agora
         </UButton>
       </div>

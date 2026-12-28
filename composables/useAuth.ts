@@ -18,12 +18,19 @@ export function useAuth() {
   const auth = useAuthStore()
   const { request } = useApi()
 
-  /** `POST /auth/token` é form-urlencoded (`username`+`password`), não JSON. */
-  async function login(email: string, password: string): Promise<User> {
+  /**
+   * `POST /auth/token` é form-urlencoded (`username`+`password`), não JSON.
+   * `null` = senha provisória: não entra, segue para criar a senha em /primeiro-acesso.
+   */
+  async function login(email: string, password: string): Promise<User | null> {
     const body = new URLSearchParams()
     body.set('username', email)
     body.set('password', password)
     const token = await request<AuthToken>('/auth/token', { method: 'POST', body })
+    if (token.first_access) {
+      useFirstAccess().token.value = token.access_token
+      return null
+    }
     auth.setToken(token)
     return fetchMe()
   }

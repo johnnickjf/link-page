@@ -41,11 +41,9 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ saved: [block: Block] }>()
 
-const store = usePagesStore()
+const editor = useEditorContext()
 const toast = useToast()
 const { uploadImage } = useImageUpload()
-const auth = useAuthStore()
-const { open: openPremiumUpsell } = usePremiumUpsell()
 const isEdit = computed(() => Boolean(props.block))
 
 // Plano mostrado no selo dos tipos que o usuário ainda não tem.
@@ -58,7 +56,7 @@ const LOCKED_LABEL: Partial<Record<BlockType, 'Premium' | 'Gamer'>> = {
 }
 function lockLabel(type: BlockType): string | null {
   const label = LOCKED_LABEL[type]
-  return label && !auth.canUseBlockType(type) ? label : null
+  return label && !editor.hasFeature(`block:${type}`) ? label : null
 }
 
 const TYPES: { value: BlockType; label: string; icon: string }[] = [
@@ -97,7 +95,7 @@ function iconAriaLabel(ic: string): string {
 function selectType(type: BlockType): void {
   const locked = lockLabel(type)
   if (locked) {
-    openPremiumUpsell(locked === 'Gamer' ? 'gamer' : 'premium')
+    editor.offer(locked === 'Gamer' ? 'gamer' : 'premium')
     return
   }
   form.type = type
@@ -154,11 +152,11 @@ const EMBED_OPTIONS = (Object.keys(EMBED_PROVIDERS) as EmbedProvider[]).map((val
 }))
 
 // Limite de jogos do plano. O backend confere o total da página.
-const maxGames = computed(() => (auth.hasFeature('games_unlimited') ? 24 : 3))
+const maxGames = computed(() => (editor.hasFeature('games_unlimited') ? 24 : 3))
 function addGame(): void {
   if (form.games.items.length >= maxGames.value) {
     // Com 24 já é o máximo de qualquer plano: não há o que oferecer.
-    if (maxGames.value === 3) openPremiumUpsell('gamer')
+    if (maxGames.value === 3) editor.offer('gamer')
     return
   }
   form.games.items.push(blankGame())
@@ -205,7 +203,7 @@ watch(open, (isOpen) => {
   Object.assign(form, blankForm())
   const b = props.block
   if (!b) {
-    form.pix.name = auth.user?.name ?? ''
+    form.pix.name = editor.ownerName()
     if (props.serviceNames?.length) {
       form.type = 'services'
       form.services.title = 'Serviços'
@@ -414,11 +412,11 @@ async function submit(): Promise<void> {
   error.value = null
   try {
     const result = props.block
-      ? await store.updateBlock(props.block.id, {
+      ? await editor.updateBlock(props.block.id, {
           config: buildConfig(),
           is_active: form.is_active,
         })
-      : await store.createBlock(props.pageId, {
+      : await editor.createBlock(props.pageId, {
           type: form.type,
           config: buildConfig(),
           position: props.nextPosition,
@@ -428,6 +426,7 @@ async function submit(): Promise<void> {
     emit('saved', result)
     toast.add({
       title: isEdit.value ? 'Bloco atualizado' : 'Bloco adicionado',
+      description: editor.assisted ? 'Só no rascunho, até você salvar.' : undefined,
       color: 'success',
     })
     open.value = false

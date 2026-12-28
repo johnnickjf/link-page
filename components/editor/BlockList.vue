@@ -15,6 +15,7 @@ const emit = defineEmits<{
   add: []
 }>()
 
+const editor = useEditorContext()
 const listEl = ref<HTMLElement | null>(null)
 useSortable(listEl, blocks, {
   handle: '.drag-handle',
@@ -117,7 +118,7 @@ function menuItems(block: Block): DropdownMenuItem[][] {
         <UIcon name="i-lucide-blocks" class="size-6" />
       </div>
       <p class="text-sm text-gray-500 dark:text-gray-400">
-        Sua página ainda não tem blocos.<br />
+        {{ editor.assisted ? 'Esta' : 'Sua' }} página ainda não tem blocos.<br />
         Comece adicionando um link, rede social ou WhatsApp.
       </p>
       <UButton size="sm" icon="i-lucide-plus" variant="subtle" @click="emit('add')">
