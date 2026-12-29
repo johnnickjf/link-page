@@ -57,6 +57,9 @@ const overPhoto = computed(
       :preview="preview"
     />
 
+    <!-- Só no computador (main.css): marca a coluna da página como um cartão. -->
+    <div v-if="!preview" class="lp-stage" aria-hidden="true" />
+
     <PageTopActions v-if="pageSlug" :slug="pageSlug" :title="title" :gamer="gamerPage" :solid="overPhoto" />
 
     <div v-if="avatarShape === 'cover'" class="lp-cover" data-testid="page-cover">

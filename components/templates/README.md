@@ -18,7 +18,7 @@ Definidas no root do template; o `theme` do usuário sobrescreve por cima.
 
 | Variável | Para quê |
 |---|---|
-| `--lp-accent` | destaque (hover, foco, glow) |
+| `--lp-accent` / `--lp-accent-fg` | destaque (hover, foco, glow, aba selecionada) e o texto em cima dele |
 | `--lp-text` | título e textos principais |
 | `--lp-muted` | bio e textos secundários |
 | `--lp-link-bg` / `--lp-link-fg` | fundo e texto dos botões |

@@ -157,6 +157,7 @@ const props = defineProps<{
   border-width: 2px;
   font-size: 0.72rem;
   line-height: 1.6;
+  --lp-text-shift: 0; /* a fonte daqui é fixa: o ajuste da fonte escolhida não vale */
   font-family: 'Press Start 2P', monospace;
   letter-spacing: 0.04em;
   text-transform: uppercase;

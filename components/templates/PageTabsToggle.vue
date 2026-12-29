@@ -3,8 +3,9 @@ import type { PublicTab } from '~/types/api'
 
 // Toggle de seções na página pública. Fica logo abaixo do cabeçalho (via slot
 // do template) e herda o tema pelas variáveis --lp-* já definidas no root de
-// cada template. O segmento ativo usa o par de cores dos botões (--lp-link-*),
-// que o template garante ser legível — então funciona em qualquer tema.
+// cada template. A barra é só um tom do texto sobre o fundo da página; a aba
+// ativa é cheia, na cor de destaque (a do botão, quando a pessoa escolhe uma). As
+// cores --lp-link-* não servem: em vários temas são translúcidas e a ativa sumiria.
 defineProps<{ tabs: PublicTab[] }>()
 const model = defineModel<string>({ required: true })
 </script>
@@ -38,8 +39,8 @@ const model = defineModel<string>({ required: true })
   gap: 0.25rem;
   padding: 0.25rem;
   border-radius: 9999px;
-  border: 1px solid var(--lp-link-border, rgb(0 0 0 / 0.1));
-  background: var(--lp-link-bg, rgb(255 255 255 / 0.5));
+  border: 1px solid color-mix(in srgb, var(--lp-text, #111827) 14%, transparent);
+  background: color-mix(in srgb, var(--lp-text, #111827) 8%, transparent);
 }
 .lp-tab {
   display: inline-flex;
@@ -51,23 +52,18 @@ const model = defineModel<string>({ required: true })
   border-radius: 9999px;
   font-size: 0.875rem;
   font-weight: 600;
-  /* Ambas as pílulas sentam sobre --lp-link-bg (container), então precisam
-     da mesma variável de contraste que a ativa usa — --lp-text é a cor do
-     título/bio, sem relação com esse fundo. */
-  color: var(--lp-link-fg, #111827);
-  opacity: 0.75;
-  transition: opacity 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  color: var(--lp-text, #111827);
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .lp-tab--active {
-  opacity: 1;
-  background: var(--lp-link-bg, #fff);
-  color: var(--lp-link-fg, #111827);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 0 0 1px var(--lp-accent, transparent);
+  background: var(--lp-accent, #4f46e5);
+  color: var(--lp-accent-fg, #fff);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 @media (hover: hover) {
-  .lp-tab:hover {
-    opacity: 1;
+  .lp-tab:not(.lp-tab--active):hover {
+    background: color-mix(in srgb, var(--lp-text, #111827) 10%, transparent);
   }
 }
 </style>

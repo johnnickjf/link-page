@@ -13,6 +13,12 @@ const RADIUS: Record<string, string> = {
   pill: '9999px',
 }
 
+// Fonte que desenha as letras acima do meio da linha: quanto descer, no texto dos
+// botões e das abas. As outras do editor já ficam centralizadas.
+const TEXT_SHIFT: Record<string, string> = {
+  'Josefin Sans': '0.1em',
+}
+
 const JUSTIFY_MAP: Record<string, string> = {
   left: 'flex-start',
   center: 'center',
@@ -67,6 +73,10 @@ export function useTemplateLayout(props: TemplateInput, defaultAccent = '#4f46e5
   const iconMode = computed(() =>
     props.theme?.button_icon_position === 'fixed' ? 'fixed' : 'inline',
   )
+  /** Texto sobre a cor de destaque: o que der mais contraste. */
+  const accentText = computed(() =>
+    contrastRatio(accent.value, '#111827') >= contrastRatio(accent.value, '#ffffff') ? '#111827' : '#ffffff',
+  )
   const initials = computed(
     () => props.title?.trim().charAt(0).toUpperCase() || '?',
   )
@@ -93,7 +103,7 @@ export function useTemplateLayout(props: TemplateInput, defaultAccent = '#4f46e5
   /** Overrides do theme (sobre os defaults do template). */
   const rootStyle = computed<Record<string, string>>(() => {
     const t = props.theme
-    const style: Record<string, string> = { '--lp-accent': accent.value }
+    const style: Record<string, string> = { '--lp-accent': accent.value, '--lp-accent-fg': accentText.value }
     if (!t) return style
     if (t.button_color) {
       style['--lp-link-bg'] = t.button_color
@@ -106,7 +116,10 @@ export function useTemplateLayout(props: TemplateInput, defaultAccent = '#4f46e5
       // Ícones de redes sociais acompanham a cor do botão (também são botões).
       style['--lp-social-fg'] = t.button_color
     }
-    if (t.button_text_color) style['--lp-link-fg'] = t.button_text_color
+    if (t.button_text_color) {
+      style['--lp-link-fg'] = t.button_text_color
+      if (t.button_color) style['--lp-accent-fg'] = t.button_text_color
+    }
     if (t.button_text_align) {
       // Modo inline: alinha o grupo ícone+texto (justify-content). Modo
       // fixed: só o texto alinha (text-align), o ícone já está fixo à
@@ -126,7 +139,10 @@ export function useTemplateLayout(props: TemplateInput, defaultAccent = '#4f46e5
     const bg = backgroundCss(t)
     if (bg) style.background = bg
     if (background.value) Object.assign(style, presetStyle(background.value, t))
-    if (t.font) style.fontFamily = `"${t.font}", ui-sans-serif, system-ui, sans-serif`
+    if (t.font) {
+      style.fontFamily = `"${t.font}", ui-sans-serif, system-ui, sans-serif`
+      if (TEXT_SHIFT[t.font]) style['--lp-text-shift'] = TEXT_SHIFT[t.font]!
+    }
     return style
   })
 

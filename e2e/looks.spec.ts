@@ -44,7 +44,10 @@ test('rodapé: no fim da tela em página curta, depois do conteúdo em página l
   const measure = () => page.evaluate(() => {
     const legal = document.querySelector('.lp-legal')!.getBoundingClientRect()
     const previous = document.querySelector('.lp-legal')!.previousElementSibling!.getBoundingClientRect()
-    return { legalBottom: legal.bottom + scrollY, gap: legal.top - previous.bottom, height: document.documentElement.scrollHeight, view: innerHeight }
+    // No computador o fim da página é o fim do cartão.
+    const card = document.querySelector('.lp-stage')!.getBoundingClientRect()
+    const margin = card.height ? document.documentElement.scrollHeight - (card.bottom + scrollY) : 0
+    return { legalBottom: legal.bottom + scrollY + margin, gap: legal.top - previous.bottom, height: document.documentElement.scrollHeight, view: innerHeight }
   })
   const width = page.viewportSize()!.width
   for (const template of TEMPLATES) {
@@ -334,6 +337,102 @@ test('fundo de cor é Premium: Free experimenta e o aviso vem ao salvar', async 
   await fine.getByRole('button', { name: 'Degradê' }).click()
   await page.getByRole('button', { name: 'Salvar aparência' }).click()
   await expect(page.getByRole('dialog')).toContainText('Fundo criado por você')
+})
+
+// ---- Cartão no computador ----
+
+test('página vira cartão só no computador, com tudo dentro dele', async ({ page }, info) => {
+  await disableTracking(page)
+  for (const slug of ['tpl-minimal', 'foto-cover-noir', 'bg-hiperespaco', 'tabs-demo']) {
+    await page.goto(`/${slug}`)
+    await settle(page)
+    const card = page.locator('.lp-stage')
+    if (info.project.name === 'mobile') {
+      await expect(card, slug).toBeHidden()
+      continue
+    }
+    const box = (await card.boundingBox())!
+    expect(box.width, slug).toBeLessThan(page.viewportSize()!.width / 2)
+    const parts = page.locator('.lp-top__btn, .lp-cover, .lp-animate, .lp-legal')
+    for (const part of await parts.all()) {
+      const inner = (await part.boundingBox())!
+      expect(inner.x, slug).toBeGreaterThanOrEqual(box.x)
+      expect(inner.x + inner.width, slug).toBeLessThanOrEqual(box.x + box.width)
+      expect(inner.y, slug).toBeGreaterThanOrEqual(box.y)
+      expect(inner.y + inner.height, slug).toBeLessThanOrEqual(box.y + box.height)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), `${slug}: rolagem lateral`).toBe(false)
+  }
+})
+
+// ---- Seções ----
+
+test('aba selecionada se destaca da barra em todos os temas', async ({ page, request }, info) => {
+  test.setTimeout(120_000)
+  await disableTracking(page)
+  const headers = await auth(request, 'premium@example.com', `10.248.3.${info.project.name.length}`)
+  const slug = `abas-${info.project.name}`
+  const created = await request.post(`${API}/page`, { headers, data: { title: 'Abas', slug, template: 'minimal' } })
+  expect(created.ok(), await created.text()).toBe(true)
+  const { id } = await created.json()
+  /** Cor na tela perto da borda da aba, onde não há letra. */
+  const colors = async () => {
+    const spots = await page.locator('.lp-tab').evaluateAll((tabs) => tabs.map((t) => {
+      const r = t.getBoundingClientRect()
+      return [r.left + 9, r.top + r.height / 2]
+    }))
+    const png = (await page.screenshot({ scale: 'css' })).toString('base64')
+    return page.evaluate(async ([data, points]) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${data}`
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width
+      canvas.height = img.height
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      return points.map(([x, y]) => Array.from(ctx.getImageData(x!, y!, 1, 1).data).slice(0, 3))
+    }, [png, spots] as const)
+  }
+  try {
+    for (const name of ['Aprender', 'Trabalhos']) { // a primeira já cria "Início" junto
+      expect((await request.post(`${API}/page/${id}/tab`, { headers, data: { name } })).status(), name).toBeLessThan(300)
+    }
+    for (const template of TEMPLATES) {
+      for (const theme of [{}, { button_color: '#eba93b' }, { background_type: 'preset', background_preset: 'brasas', button_color: '#eba93b', button_text_color: '#1f1008', font: 'Josefin Sans' }]) {
+        const where = `${template} ${JSON.stringify(theme)}`
+        expect((await request.put(`${API}/page/${id}`, { headers, data: { template, theme } })).status(), where).toBe(200)
+        await page.goto(`/${slug}`)
+        await settle(page)
+        const [active, idle, other] = await colors()
+        const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]!))
+        expect(distance(active!, idle!), `destaque: ${where}`).toBeGreaterThan(12)
+        expect(distance(idle!, other!), `iguais entre si: ${where}`).toBeLessThan(distance(active!, idle!))
+        const text = await page.locator('.lp-tab').evaluateAll((tabs) => tabs.map((t) => {
+          const ctx = document.createElement('canvas').getContext('2d')!
+          ctx.fillStyle = getComputedStyle(t).color
+          ctx.fillRect(0, 0, 1, 1)
+          return Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3)
+        }))
+        expect(ratio(text[0]!, active!), `texto da ativa: ${where}`).toBeGreaterThanOrEqual(4.5)
+        expect(ratio(text[1]!, idle!), `texto da inativa: ${where}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  } finally {
+    await request.delete(`${API}/page/${id}`, { headers })
+  }
+})
+
+test('fonte Josefin fica no meio dos botões', async ({ page, request }, info) => {
+  await disableTracking(page)
+  const headers = await auth(request, 'looks@example.com', `10.248.4.${info.project.name.length}`)
+  const id = await pageId(request, headers, 'look-lab')
+  for (const [font, moved] of [['Josefin Sans', true], ['Inter', false]] as const) {
+    expect((await request.put(`${API}/page/${id}`, { headers, data: { template: 'noir', theme: { font } } })).status()).toBe(200)
+    await page.goto('/look-lab')
+    const top = await page.locator('.lp-link > span:not(.iconify)').first().evaluate((el) => parseFloat(getComputedStyle(el).top) || 0)
+    expect(top > 0.5, font).toBe(moved)
+  }
 })
 
 // ---- Primeira página ----
