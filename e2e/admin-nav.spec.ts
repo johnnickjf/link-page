@@ -354,3 +354,36 @@ test('usuário comum não abre nenhuma tela do painel nem recebe os números', a
     expect((await request.get(`${API}/system/${path}`, { headers: common })).status(), path).toBe(403)
   }
 })
+
+test('cupom de divulgação: escolher na lista dos ativos, link pronto e resultado', async ({ page, request, consoleErrors }) => {
+  const admin = await headers(request, 'admin@example.com')
+  const stamp = `${Date.now()}${process.pid}`
+  const code = `LIVROS${stamp}`
+  const { user } = await (await request.post(`${API}/system/accounts`, { headers: admin, data: { name: 'Lia Livros', email: `lia-${stamp}@example.com`, plan: 'free' } })).json()
+  await page.route('**/system/invites/coupons*', (route) =>
+    route.fulfill({ json: [{ code: 'CONVITE', discount: '90% de desconto no 1º mês' }, { code, discount: '90% de desconto no 1º mês' }] }))
+  await enter(page)
+  await page.goto(`/admin/users/${user.id}?aba=plano`)
+  await settle(page)
+  const card = page.getByTestId('share-coupon')
+  const save = card.getByRole('button', { name: 'Salvar cupom' })
+  await expect(save).toBeDisabled()
+  await page.getByTestId('share-coupon-select').click()
+  await page.getByRole('option', { name: new RegExp(code) }).click()
+  await save.click()
+  await expect(page.getByText('Cupom de divulgação salvo', { exact: true }).first()).toBeVisible()
+  await expect(page.getByTestId('share-coupon-link')).toHaveText(new RegExp(`/\\?referral_code=${code}$`))
+  await expect(page.getByTestId('share-coupon-results')).toHaveText('0 cadastros com este cupom, 0 assinam hoje')
+  const { violations } = await new AxeBuilder({ page }).include('[data-testid="share-coupon"]').analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+
+  // Continua lá ao voltar, e tirar some com o link.
+  await page.reload()
+  await settle(page)
+  await expect(page.getByTestId('share-coupon-link')).toContainText(code)
+  await page.getByTestId('share-coupon-select').click()
+  await page.getByRole('option', { name: 'Sem cupom' }).click()
+  await save.click()
+  await expect(page.getByTestId('share-coupon-link')).toHaveCount(0)
+  expect(consoleErrors).toEqual([])
+})

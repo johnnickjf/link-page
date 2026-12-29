@@ -83,6 +83,8 @@ export interface PageInvite {
   title: string
   coupon: string | null
   discount: string
+  /** O cupom é do dono da página: vai no próprio link do convite. */
+  own_coupon?: boolean
 }
 
 export interface VerifyEmailPayload {
@@ -759,6 +761,16 @@ export interface UpdatePlanPayload {
 /** PATCH /system/users/{id}/referral-code — null/vazio remove o código. */
 export interface SetReferralCodePayload {
   referral_code: string | null
+}
+
+/** GET/PATCH /system/users/{id}/share-coupon — o cupom que a pessoa divulga. */
+export interface ShareCoupon {
+  coupon: string | null
+  /** null = não deu para conferir na Stripe agora. */
+  active: boolean | null
+  discount: string
+  signups: number
+  subscribers: number
 }
 
 export interface MessageResponse {

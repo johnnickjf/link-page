@@ -24,8 +24,11 @@ const copyFailed = ref(false)
 const canNativeShare = ref(false)
 
 const origin = computed(() => new URL(props.pageUrl).origin)
+const ownCoupon = computed(() => (invite.value?.own_coupon && invite.value.coupon) || '')
 const link = computed(() =>
-  props.mode === 'invite' ? inviteUrl(origin.value, props.slug, props.gamer) : props.pageUrl,
+  props.mode === 'invite'
+    ? inviteUrl(origin.value, props.slug, props.gamer, ownCoupon.value)
+    : props.pageUrl,
 )
 const text = computed(() =>
   props.mode === 'invite'

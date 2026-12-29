@@ -19,9 +19,18 @@ export const SHARE_TARGETS: ShareTarget[] = [
   { id: 'email', label: 'E-mail', icon: 'i-lucide-mail', color: '#6f3ce0', href: (t, u, s) => `mailto:?subject=${q(s)}&body=${q(`${t}\n\n${u}`)}` },
 ]
 
-/** Link do convite: a home (ou /gamer) guarda de qual página a pessoa veio. */
-export function inviteUrl(origin: string, slug: string, gamer = false): string {
-  return `${origin}${gamer ? '/gamer' : '/'}?convite=${encodeURIComponent(slug)}`
+/** Link de quem divulga com cupom próprio: o site guarda o código até o cadastro. */
+export function couponUrl(origin: string, coupon: string): string {
+  return `${origin}/?referral_code=${encodeURIComponent(coupon)}`
+}
+
+/**
+ * Link do convite: a home (ou /gamer) guarda de qual página a pessoa veio. `ownCoupon` é o
+ * cupom de quem é dono da página, que já vai no link.
+ */
+export function inviteUrl(origin: string, slug: string, gamer = false, ownCoupon = ''): string {
+  const coupon = ownCoupon ? `referral_code=${encodeURIComponent(ownCoupon)}&` : ''
+  return `${origin}${gamer ? '/gamer' : '/'}?${coupon}convite=${encodeURIComponent(slug)}`
 }
 
 /** Texto do convite. Só fala em desconto quando o cupom está ativo (`discount`). */

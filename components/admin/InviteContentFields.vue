@@ -1,54 +1,9 @@
 <script setup lang="ts">
 // Campos do e-mail de convite (cupom, assunto, mensagem e botão). Usado na
 // tela de escrever e no editor de modelos.
-import type { InviteContent, InviteCoupon, InviteTarget } from '~/types/api'
+import type { InviteContent, InviteTarget } from '~/types/api'
 
 const content = defineModel<InviteContent>({ required: true })
-
-const { listInviteCoupons } = useAdminApi()
-const coupons = ref<InviteCoupon[]>([])
-const couponsLoading = ref(false)
-const couponsLoaded = ref(false)
-
-async function loadCoupons(refresh = false): Promise<void> {
-  couponsLoading.value = true
-  try {
-    coupons.value = await listInviteCoupons(refresh)
-  } catch {
-    coupons.value = []
-  } finally {
-    couponsLoading.value = false
-    couponsLoaded.value = true
-  }
-}
-onMounted(() => loadCoupons())
-
-// O select não aceita valor vazio: "Sem cupom" usa um marcador.
-const NONE = '__none__'
-const couponItems = computed(() => {
-  const items = [{ label: 'Sem cupom', value: NONE }]
-  for (const c of coupons.value) {
-    items.push({ label: c.discount ? `${c.code} · ${c.discount}` : c.code, value: c.code })
-  }
-  const current = content.value.coupon
-  if (current && couponsLoaded.value && !coupons.value.some((c) => c.code === current)) {
-    items.push({ label: `${current} · não está ativo na Stripe`, value: current })
-  }
-  return items
-})
-const couponModel = computed({
-  get: () => content.value.coupon || NONE,
-  set: (v: string) => {
-    content.value.coupon = v === NONE ? null : v
-  },
-})
-// Sem Stripe (ex.: dev sem chave), o cupom é digitado.
-const typedCoupon = computed({
-  get: () => content.value.coupon ?? '',
-  set: (v: string) => {
-    content.value.coupon = v.trim().toUpperCase() || null
-  },
-})
 
 const targetItems = (Object.keys(inviteTargetLabel) as InviteTarget[]).map((value) => ({
   label: inviteTargetLabel[value],
@@ -73,40 +28,7 @@ function insertVariable(variable: string): void {
 <template>
   <div class="space-y-4">
     <UFormField label="Cupom" help="O link do botão já leva o cupom. Ele vale só no plano mensal.">
-      <div class="flex gap-2">
-        <UInput
-          v-if="couponsLoaded && coupons.length === 0"
-          v-model="typedCoupon"
-          placeholder="Código do cupom (ex.: FULANO)"
-          class="w-full"
-          data-testid="invite-coupon-input"
-        />
-        <ClientOnly v-else>
-          <USelectMenu
-            v-model="couponModel"
-            :items="couponItems"
-            value-key="value"
-            :loading="couponsLoading"
-            :search-input="{ placeholder: 'Buscar cupom…' }"
-            class="w-full"
-            aria-label="Cupom"
-            data-testid="invite-coupon"
-          />
-          <template #fallback>
-            <USkeleton class="h-8 w-full" />
-          </template>
-        </ClientOnly>
-        <UTooltip text="Atualizar cupons da Stripe">
-          <UButton
-            icon="i-lucide-refresh-cw"
-            color="neutral"
-            variant="subtle"
-            aria-label="Atualizar cupons da Stripe"
-            :loading="couponsLoading"
-            @click="loadCoupons(true)"
-          />
-        </UTooltip>
-      </div>
+      <CouponSelect v-model="content.coupon" testid="invite-coupon" />
     </UFormField>
 
     <UFormField label="Assunto" required>

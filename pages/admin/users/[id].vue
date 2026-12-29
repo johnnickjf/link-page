@@ -138,7 +138,10 @@ function onStatusChanged(updated: AdminUser): void {
 
       <section v-show="tab === 'plano'" aria-label="Plano" class="mt-4 grid items-start gap-4 xl:grid-cols-[3fr_2fr]">
         <UserPlanCard :user="user" @updated="user = $event" />
-        <UserCouponCard :user="user" @updated="user = $event" />
+        <div class="space-y-4">
+          <UserShareCouponCard v-if="!user.is_superadmin" :user="user" />
+          <UserCouponCard :user="user" @updated="user = $event" />
+        </div>
       </section>
 
       <section v-show="tab === 'acesso'" aria-label="Acesso" class="mt-4 grid items-start gap-4 xl:grid-cols-2">

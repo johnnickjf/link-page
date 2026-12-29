@@ -87,6 +87,30 @@ test('convite com cupom ativo diz o desconto e que é só no mensal', async ({ p
   await expect(page.getByTestId('invite-banner')).toContainText('só no plano mensal')
 })
 
+test('página de quem divulga convida com o cupom da pessoa, já no link', async ({ page }) => {
+  await page.route('**/public/tpl-minimal/invite', (route) =>
+    route.fulfill({ json: { slug: 'tpl-minimal', title: 'Template Minimal', coupon: 'LIVROS', discount: '90% de desconto no 1º mês', own_coupon: true } }))
+  await page.goto('/tpl-minimal')
+  await settle(page)
+  await page.getByRole('button', { name: 'Convidar para o LinkLand' }).click()
+  const sheet = page.getByTestId('share-sheet')
+  await expect(sheet).toContainText('/?referral_code=LIVROS&convite=tpl-minimal')
+  await expect(sheet.locator('[data-share="whatsapp"]')).toHaveAttribute('href', /referral_code%3DLIVROS%26convite%3Dtpl-minimal/)
+
+  // Quem abre o link e se cadastra depois fica com o cupom e com a página de origem.
+  await page.goto('/?referral_code=LIVROS&convite=tpl-minimal')
+  await expect(page.getByTestId('invite-banner')).toContainText('Template Minimal te convidou')
+  await page.goto('/register')
+  await page.waitForLoadState('networkidle')
+  await page.getByPlaceholder('Seu nome').fill('Leitora')
+  await page.getByPlaceholder('voce@email.com').fill('leitora@example.com')
+  await page.getByPlaceholder('••••••••').first().fill('Senha123')
+  await page.route('**/auth/register', (route) => route.fulfill({ status: 400, json: { detail: 'parou aqui' } }))
+  const sent = page.waitForRequest((r) => r.url().endsWith('/auth/register') && r.method() === 'POST')
+  await page.getByRole('button', { name: /Criar conta/i }).click()
+  expect((await sent).postDataJSON()).toMatchObject({ referral_code: 'LIVROS', invited_by: 'tpl-minimal' })
+})
+
 test('cadastro por convite aparece no admin, sem apagar o código de influenciador', async ({ page, request }, info) => {
   const email = `convidado-${info.project.name}@example.com`
   await page.goto('/?convite=free-page')

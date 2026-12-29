@@ -31,6 +31,7 @@ import type {
   ReplySupportPayload,
   ReportStatus,
   SetReferralCodePayload,
+  ShareCoupon,
   UpdatePlanPayload,
   UserOrigin,
   VisitMilestone,
@@ -90,6 +91,17 @@ export function useAdminApi() {
     return request<AdminUser>(`/system/users/${id}/referral-code`, {
       method: 'PATCH',
       body: payload,
+    })
+  }
+
+  function getShareCoupon(id: ID) {
+    return request<ShareCoupon>(`/system/users/${id}/share-coupon`)
+  }
+
+  function setShareCoupon(id: ID, coupon: string | null) {
+    return request<ShareCoupon>(`/system/users/${id}/share-coupon`, {
+      method: 'PATCH',
+      body: { coupon },
     })
   }
 
@@ -270,6 +282,8 @@ export function useAdminApi() {
     deleteUser,
     sendPremiumInvite,
     setReferralCode,
+    getShareCoupon,
+    setShareCoupon,
     listUserPages,
     listSupportRequests,
     getSupportRequest,
